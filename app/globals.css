@@ -48,6 +48,7 @@
 .admin-sidebar-bottom { border-top:1px solid #ffffff1c; margin:42px 10px 0; padding-top:18px; }
 .admin-sidebar-bottom a { display:flex; align-items:center; gap:7px; color:#b8d8c3; font-size:12px; font-weight:700; }
 .admin-sidebar-bottom p { color:#72887b; font-size:10px; line-height:1.4; margin:18px 0 0; }
+.admin-logout { display:flex; align-items:center; gap:7px; margin-top:16px; border:0; background:transparent; color:#b8d8c3; font-size:12px; font-weight:700; padding:0; cursor:pointer; }
 .admin-table tbody tr:hover { background:#fbfdfb; }
 .bulk-bar input[type='checkbox'], .admin-table input[type='checkbox'] { accent-color:var(--green); width:16px; height:16px; }
 .admin-table .admin-status { min-width:92px; }
