@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { getStaffContext } from '@/lib/api-auth';
 
 export async function PATCH(request: Request, { params }: { params: { id: string } }) {
-  const context = await getStaffContext();
+  const context = await getStaffContext(request);
   if (!context) return NextResponse.json({ error: 'Staff authentication required.' }, { status: 401 });
   const patch = await request.json();
   const allowed = ['price', 'status', 'featured', 'description', 'down_payment', 'cover_image_url'];
@@ -16,8 +16,8 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   return NextResponse.json(data);
 }
 
-export async function DELETE(_request: Request, { params }: { params: { id: string } }) {
-  const context = await getStaffContext();
+export async function DELETE(request: Request, { params }: { params: { id: string } }) {
+  const context = await getStaffContext(request);
   if (!context) return NextResponse.json({ error: 'Staff authentication required.' }, { status: 401 });
   const { data: photos } = await context.supabase.from('vehicle_photos').select('storage_path').eq('vehicle_id', params.id);
   if (photos?.length) await context.supabase.storage.from('vehicle-photos').remove(photos.map((photo) => photo.storage_path));
