@@ -15,7 +15,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const context = await getStaffContext();
+  const context = await getStaffContext(request);
   if (!context) return NextResponse.json({ error: 'Staff authentication required.' }, { status: 401 });
   const form = await request.formData();
   const make = text(form.get('make')); const model = text(form.get('model')); const year = number(form.get('year')); const stock = text(form.get('stock_number')); const vin = text(form.get('vin'));
