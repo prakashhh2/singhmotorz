@@ -1,11 +1,11 @@
-import { supabaseConfigured } from './supabase/config';
-import { createSupabaseServerClient } from './supabase/server';
+import { headers } from 'next/headers';
+import { auth, hasValidAuthConfig } from './auth';
+import { createSupabaseAdminClient, supabaseAdminConfigured } from './supabase/admin';
 
-export async function getStaffContext() {
-  if (!supabaseConfigured) return null;
-  const supabase = createSupabaseServerClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return null;
-  const { data: profile } = await supabase.from('staff_profiles').select('role').eq('user_id', user.id).maybeSingle();
-  return profile ? { supabase, user, role: profile.role as string } : null;
+export async function getStaffContext(request?: Request) {
+  if (!supabaseAdminConfigured || !hasValidAuthConfig()) return null;
+  const requestHeaders = request ? new Headers(request.headers) : new Headers(await headers());
+  const session = await auth.api.getSession({ headers: requestHeaders });
+  if (!session) return null;
+  return { supabase: createSupabaseAdminClient(), user: session.user, session: session.session };
 }
