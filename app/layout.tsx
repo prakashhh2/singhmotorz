@@ -11,7 +11,7 @@ export const metadata: Metadata = {
     title: 'Singh Motors | Quality pre-owned vehicles',
     description: 'Quality vehicles. Clear answers. Find your next car with Singh Motors.',
     type: 'website',
-    images: [{ url: '/singh-motors-logo.svg', width: 240, height: 116, alt: 'Singh Motors' }],
+    images: [{ url: '/Glossy Singh Motors Badge Logo.png', width: 240, height: 140, alt: 'Singh Motors' }],
   },
   twitter: { card: 'summary', title: 'Singh Motors', description: 'Quality vehicles. Clear answers.' },
 };
