@@ -1,10 +1,12 @@
 import type { Metadata } from 'next';
 import './globals.css';
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+
 export const metadata: Metadata = {
   title: 'Singh Motors | Quality pre-owned vehicles',
   description: 'Explore a focused selection of quality pre-owned vehicles from Singh Motors.',
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
+  ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
   openGraph: {
     title: 'Singh Motors | Quality pre-owned vehicles',
     description: 'Quality vehicles. Clear answers. Find your next car with Singh Motors.',
