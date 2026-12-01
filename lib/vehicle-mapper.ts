@@ -14,5 +14,6 @@ export function mapDbVehicle(row: DbVehicle): Vehicle {
     description: String(row.description || ''), features: Array.isArray(row.features) ? row.features as string[] : [],
     engine: String(row.engine || ''), transmission: String(row.transmission || ''), drivetrain: String(row.drivetrain || ''), fuelType: String(row.fuel_type || ''),
     mpgCity: row.mpg_city == null ? undefined : Number(row.mpg_city), mpgHighway: row.mpg_highway == null ? undefined : Number(row.mpg_highway),
+    createdAt: row.created_at == null ? undefined : String(row.created_at),
   };
 }

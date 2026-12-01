@@ -26,6 +26,7 @@ export type Vehicle = {
   fuelType?: string;
   mpgCity?: number;
   mpgHighway?: number;
+  createdAt?: string;
 };
 
 export const vehicles: Vehicle[] = [
