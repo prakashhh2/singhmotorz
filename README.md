@@ -46,11 +46,12 @@ flowchart TD
     Auth --> DB
     CLI[Staff provisioning CLI] --> Auth
 ```
-The application uses PostgreSQL for persistent inventory and authentication data, and Supabase Storage for vehicle photos. Better Auth manages staff credentials and sessions independently of Supabase Auth. A browser-storage development fallback is available when Supabase is not configured.
+The application uses PostgreSQL for persistent inventory, inquiries, and authentication data, and Supabase Storage for vehicle photos. Better Auth manages staff credentials and sessions independently of Supabase Auth. Supabase is the only source of dynamic inventory and inquiry data; missing or failed database reads show an error state instead of demo fixtures.
 Database Design
 Table	Purpose
 vehicles	Vehicle specifications, pricing and listing status
 vehicle_photos	Vehicle photo records
+inquiries	Customer inquiries submitted from the public site
 staff_profiles	Staff profile records
 user	Better Auth users
 account	Authentication accounts
@@ -77,11 +78,12 @@ cp .env.example .env.local
 2. Configure environment variables
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
-SUPABASE_SERVICE_ROLE_KEY=your-server-only-key
-DATABASE_URL=your-postgresql-connection-uri
+SUPABASE_SECRET_KEY=your-server-only-secret-key
+DATABASE_URL=your-supavisor-transaction-pooler-uri
 BETTER_AUTH_SECRET=your-generated-secret
 BETTER_AUTH_URL=http://localhost:3001
 BETTER_AUTH_TRUSTED_ORIGINS=http://localhost:3001
+NEXT_PUBLIC_SITE_URL=http://localhost:3001
 Use the exact PostgreSQL connection URI provided by Supabase. Generate the authentication secret with:
 openssl rand -base64 32
 Never commit .env.local or expose server-only credentials to the browser.
@@ -106,13 +108,63 @@ npm run dev -- -p 3001
 - Staff login: http://localhost:3001/admin/login
 Inventory Management
 The platform currently supports manual vehicle entry, including VIN, stock number, year, make, model, trim, price, mileage, body style, color, engine, transmission, drivetrain, fuel type, MPG, features, description, and photos. Published vehicles are displayed in the public inventory; drafts remain restricted to staff.
+
+Database Seeding
+The repository contains one repeatable development fixture source at `supabase/seed.sql`. It creates exactly 10 vehicles with `DEMO-001` through `DEMO-010` stock numbers, three clearly labeled demo inquiries, vehicle photos, featured flags, and down-payment offer data. Demo VIN values use the `DEMO-VIN-*` prefix and are not real vehicle identifiers.
+
+Run the commands only against a development Supabase project:
+```bash
+npm run db:seed
+npm run db:seed:clean
+npm run db:seed:reset
+```
+The seed and cleanup scripts use `DATABASE_MIGRATION_URL` when provided, otherwise `DATABASE_URL`. Remote databases require typing `DEMO-DATABASE` (or explicitly passing `--yes` after verifying the target); production environments are always blocked. Cleanup deletes only demo inquiries, demo vehicle photos, and vehicles whose stock number begins with `DEMO-`. It never deletes genuine inventory, staff accounts, or sessions.
+
+The existing schema has no tables for daily deals, testimonials, or dealership settings. Demo special-offer data uses the existing vehicle `down_payment` field, and featured inventory uses `vehicles.featured`. Reviews remain an external-link placeholder until an authentic source is configured. Dealership contact details and hours are optional deployment environment variables; they are not hardcoded or stored in browser storage.
 Production Readiness and Future Development
-The platform is designed for commercial use. Before production launch, the following items remain to be completed or verified:
-- End-to-end staff authentication and inventory operation testing.
-- Rate-limited customer inquiry submission.
-- Audit history for inventory price and status changes.
-- Dealership-approved privacy and consent language.
-- Verification of dealership contact information, hours, and financing language.
-- Production HTTPS configuration and trusted origins.
-- Integration with an approved dealership inventory feed or DMS, if available.
+Before production launch, still verify end-to-end staff authentication, vehicle CRUD, Storage uploads, inquiry handling, approved dealership contact/financing copy, HTTPS trusted origins, and any required inventory-feed integration. The application does not include a CarMax API or external inventory feed integration.
 The current implementation does not include a CarMax API or external inventory feed integration.
+
+Vercel Deployment
+1. Create or select a Supabase project and apply the migrations before launching the site:
+```bash
+npx supabase login
+npx supabase link --project-ref YOUR_PROJECT_REF
+npx supabase db push --remote --dry-run
+npx supabase db push --remote
+```
+Do not run migrations from a Vercel build. If a migration tool cannot use the transaction pooler, provide a direct or session-mode connection as `DATABASE_MIGRATION_URL` for that command only.
+
+2. Import the GitHub repository into Vercel. Vercel detects the Next.js framework automatically; no `vercel.json` is required.
+
+3. Add these variables in Vercel for Development, Preview, and Production as appropriate:
+
+- `NEXT_PUBLIC_SUPABASE_URL`: Supabase project URL.
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`: Supabase publishable/anon key.
+- `SUPABASE_SECRET_KEY`: server-only Supabase secret/service-role-compatible key.
+- `DATABASE_URL`: Supabase Supavisor transaction-pooler URL, normally port `6543` with `pgbouncer=true`.
+- `BETTER_AUTH_SECRET`: a random secret of at least 32 bytes.
+- `BETTER_AUTH_URL`: the exact public origin for that deployment.
+- `BETTER_AUTH_TRUSTED_ORIGINS`: comma-separated origins allowed to use staff authentication.
+- `NEXT_PUBLIC_SITE_URL`: the canonical public site URL.
+
+The Supabase URL and publishable key may be exposed to the browser. `SUPABASE_SECRET_KEY`, `DATABASE_URL`, and `BETTER_AUTH_SECRET` must never use a `NEXT_PUBLIC_` prefix. Preview deployments should use a separate Supabase project (recommended) or a separate database/schema and matching credentials; do not point previews at production inventory.
+
+4. Set `BETTER_AUTH_URL`, `BETTER_AUTH_TRUSTED_ORIGINS`, and `NEXT_PUBLIC_SITE_URL` to the production HTTPS domain in Production. Add the Vercel preview origin to the Preview values, not to the production values. Better Auth uses secure cookies automatically in production.
+
+5. Deploy. In development, inventory reads bypass the Next.js data cache. In production, public inventory is cached for 60 seconds and cache tags are invalidated after staff vehicle create, update, or delete operations. Staff responses are request-time and are not cached.
+
+Create the first staff account after the database is migrated:
+```bash
+npm run staff -- create staff@example.com "Staff Name"
+```
+Run this locally with production credentials or from a protected operational environment; do not add provisioning credentials to a client bundle or a Vercel build command.
+
+Troubleshooting
+- Authentication returns 503: check `DATABASE_URL`, `BETTER_AUTH_SECRET`, and production `BETTER_AUTH_URL`.
+- Login redirects back to the login page: confirm the domain is present in `BETTER_AUTH_TRUSTED_ORIGINS` and that the site uses HTTPS in production.
+- Inventory is empty: verify migrations, the Supabase publishable key, RLS policies, and that vehicles are not still `Draft`.
+- Uploads fail: confirm the `vehicle-photos` bucket and storage policies were created by the inventory migration, and that `SUPABASE_SECRET_KEY` is server-only.
+- Pooler errors during migrations: use a direct or session-mode `DATABASE_MIGRATION_URL`; keep the transaction-pooler URL for application requests.
+- Images fail to render: verify the stored URL is an HTTPS Supabase Storage URL covered by `next.config.mjs`.
+- A deployment uses stale inventory: allow the 60-second revalidation window or perform a staff update, which invalidates the public inventory tag.
