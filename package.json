@@ -2,13 +2,19 @@
   "name": "singh-motorz",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": ">=18.17.0"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
     "staff": "tsx scripts/staff.ts",
-    "auth:migrate": "npx auth@latest migrate --config ./lib/provisioning-auth.ts"
+    "auth:migrate": "npx auth@latest migrate --config ./lib/provisioning-auth.ts",
+    "db:seed": "tsx scripts/seed-demo.ts",
+    "db:seed:clean": "tsx scripts/remove-demo.ts",
+    "db:seed:reset": "npm run db:seed:clean && npm run db:seed"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

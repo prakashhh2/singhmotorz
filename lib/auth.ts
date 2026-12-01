@@ -4,14 +4,20 @@ import { Pool } from 'pg';
 import { readFileSync } from 'node:fs';
 
 const databaseUrl = process.env.DATABASE_URL;
-const baseURL = process.env.BETTER_AUTH_URL || 'http://localhost:3000';
+const baseURL = process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
 const trustedOrigins = [
   baseURL,
   ...(process.env.BETTER_AUTH_TRUSTED_ORIGINS || '').split(',').map((origin) => origin.trim()).filter(Boolean),
 ];
 
-function createDatabase() {
-  const connection = new URL(databaseUrl!);
+const globalForAuth = globalThis as typeof globalThis & { __singhAuthPool?: Pool };
+
+function createDatabase(url = databaseUrl) {
+  if (globalForAuth.__singhAuthPool && url === databaseUrl) return globalForAuth.__singhAuthPool;
+
+  // Keep the module importable during builds; requests still return a clear
+  // configuration error until DATABASE_URL and BETTER_AUTH_SECRET are set.
+  const connection = new URL(url || 'postgresql://localhost:5432/singh_motors');
   const isSupabase = connection.hostname.endsWith('.supabase.com') || connection.hostname.endsWith('.supabase.co');
   // node-postgres replaces the explicit `ssl` object when sslmode/sslrootcert
   // appears in the URL, so extract SSL settings before creating the Pool.
@@ -20,19 +26,30 @@ function createDatabase() {
   connection.searchParams.delete('sslrootcert');
   const caPath = process.env.DATABASE_SSL_CA;
 
-  return new Pool({
+  const pool = new Pool({
     connectionString: connection.toString(),
-    max: 5,
+    max: 3,
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 5_000,
     ssl: isSupabase || sslMode
       ? caPath
         ? { ca: readFileSync(caPath, 'utf8'), rejectUnauthorized: true }
         : { rejectUnauthorized: process.env.NODE_ENV === 'production' }
       : undefined,
   });
+  if (url === databaseUrl) globalForAuth.__singhAuthPool = pool;
+  return pool;
 }
 
 export function getAuthConfigError() {
   if (!process.env.BETTER_AUTH_SECRET) return 'BETTER_AUTH_SECRET is missing.';
+  if (process.env.NODE_ENV === 'production' && !process.env.BETTER_AUTH_URL) return 'BETTER_AUTH_URL is missing in production.';
+  try {
+    const url = new URL(baseURL);
+    if (process.env.NODE_ENV === 'production' && url.protocol !== 'https:') return 'BETTER_AUTH_URL must use https:// in production.';
+  } catch {
+    return 'BETTER_AUTH_URL is not a valid URL.';
+  }
   try {
     const url = new URL(process.env.DATABASE_URL || '');
     if (url.protocol !== 'postgres:' && url.protocol !== 'postgresql:') return 'DATABASE_URL must use postgres:// or postgresql://.';
@@ -102,6 +119,7 @@ export const auth = betterAuth(commonOptions);
 export function createProvisioningAuth() {
   return betterAuth({
     ...commonOptions,
+    database: createDatabase(process.env.DATABASE_MIGRATION_URL || databaseUrl),
     plugins: [admin({ defaultRole: 'admin' })],
   });
 }
