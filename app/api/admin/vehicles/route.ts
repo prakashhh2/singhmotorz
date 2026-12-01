@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { getStaffContext } from '@/lib/api-auth';
 import { mapDbVehicle } from '@/lib/vehicle-mapper';
+
+export const runtime = 'nodejs';
 
 function slugify(value: string) { return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
 function text(value: FormDataEntryValue | null) { return typeof value === 'string' ? value.trim() : ''; }
@@ -46,5 +49,7 @@ export async function POST(request: Request) {
     if (index === 0 && !imageUrl) await context.supabase.from('vehicles').update({ cover_image_url: publicUrl }).eq('id', inserted.id);
   }
   const { data: complete } = await context.supabase.from('vehicles').select('*, vehicle_photos(*)').eq('id', inserted.id).single();
+  revalidateTag('published-vehicles');
+  revalidatePath('/', 'page'); revalidatePath('/inventory', 'page'); revalidatePath('/inventory/[slug]', 'page');
   return NextResponse.json(complete ? mapDbVehicle(complete) : mapDbVehicle(inserted), { status: 201 });
 }

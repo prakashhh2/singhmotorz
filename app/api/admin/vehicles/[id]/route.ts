@@ -1,5 +1,8 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { getStaffContext } from '@/lib/api-auth';
+
+export const runtime = 'nodejs';
 
 export async function PATCH(request: Request, { params }: { params: { id: string } }) {
   const context = await getStaffContext(request);
@@ -13,6 +16,8 @@ export async function PATCH(request: Request, { params }: { params: { id: string
   if (update.price !== undefined && (typeof update.price !== 'number' || update.price < 0)) return NextResponse.json({ error: 'Price must be a positive number.' }, { status: 400 });
   const { data, error } = await context.supabase.from('vehicles').update(update).eq('id', params.id).select('*, vehicle_photos(*)').single();
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  revalidateTag('published-vehicles');
+  revalidatePath('/', 'page'); revalidatePath('/inventory', 'page'); revalidatePath('/inventory/[slug]', 'page');
   return NextResponse.json(data);
 }
 
@@ -23,5 +28,7 @@ export async function DELETE(request: Request, { params }: { params: { id: strin
   if (photos?.length) await context.supabase.storage.from('vehicle-photos').remove(photos.map((photo) => photo.storage_path));
   const { error } = await context.supabase.from('vehicles').delete().eq('id', params.id);
   if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+  revalidateTag('published-vehicles');
+  revalidatePath('/', 'page'); revalidatePath('/inventory', 'page'); revalidatePath('/inventory/[slug]', 'page');
   return NextResponse.json({ ok: true });
 }
