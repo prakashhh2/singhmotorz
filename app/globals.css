@@ -40,8 +40,8 @@
 .site-header-overlay .nav a, .site-header-overlay .phone-link, .site-header-overlay .menu-button { color:#fff!important; }
 .site-header-overlay .nav a:hover { color:#b9e45c!important; }
 .site-header-overlay .nav-wrap { min-height:88px; }
-.brand-logo { width:112px; height:54px; overflow:hidden; border-radius:4px; background:#fff; }
-.brand-logo img { display:block; width:112px; height:54px; object-fit:contain; }
+.brand-logo { width:112px; height:54px; overflow:visible; border:0; border-radius:0; padding:0; background:transparent; box-shadow:none; opacity:1; }
+.brand-logo img { display:block; width:112px; height:54px; object-fit:contain; opacity:1; }
 .home-page { background:#f5f4f0; color:#171817; overflow:hidden; }
 .cinematic-hero { min-height: min(850px, 100vh); height:780px; position:relative; color:#fff; display:flex; align-items:center; isolation:isolate; background:#101111; }
 .hero-canvas, .hero-shade { position:absolute; inset:0; }
