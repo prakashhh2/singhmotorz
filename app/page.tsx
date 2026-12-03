@@ -1,15 +1,19 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, CheckCircle2, ChevronRight, Clock3, Facebook, HandCoins, MapPin, MessageCircle, Phone, ShieldCheck, Sparkles, Wrench } from 'lucide-react';
+import { ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, ChevronRight, Clock3, Facebook, HandCoins, MapPin, MessageCircle, Phone, ShieldCheck, Sparkles, Wrench } from 'lucide-react';
 import Header from '@/components/Header';
 import VehicleCard from '@/components/VehicleCard';
+import PublicFooter from '@/components/PublicFooter';
 import { dealership } from '@/lib/dealership';
 import { Vehicle } from '@/lib/data';
 import { getPublishedVehicles } from '@/lib/public-vehicles';
+import { getPublicSettings } from '@/lib/settings';
 
 const heroBackgroundImage = 'https://images.unsplash.com/photo-1551830820-330a71b99659?auto=format&fit=crop&w=2400&q=85';
 
 export default async function Home() {
+  const publicSettings = await getPublicSettings();
+  const phoneHref = publicSettings.phone ? `tel:${publicSettings.phone.replace(/[^\d+]/g, '')}` : '';
   let all: Vehicle[] = [];
   let inventoryError = '';
   try {
@@ -30,10 +34,10 @@ export default async function Home() {
   const structuredData = {
     '@context': 'https://schema.org',
     '@type': 'AutoDealer',
-    name: dealership.name,
+    name: publicSettings.name,
     url: process.env.NEXT_PUBLIC_SITE_URL,
-    ...(dealership.phone ? { telephone: dealership.phone } : {}),
-    ...(dealership.address ? { address: { '@type': 'PostalAddress', streetAddress: dealership.address } } : {}),
+    ...(publicSettings.phone ? { telephone: publicSettings.phone } : {}),
+    ...(publicSettings.address ? { address: { '@type': 'PostalAddress', streetAddress: publicSettings.address } } : {}),
   };
 
   return <>
@@ -51,7 +55,7 @@ export default async function Home() {
             <p className="cinematic-copy">A focused collection of quality pre-owned vehicles, clear pricing, and a team that keeps the buying experience human.</p>
             <div className="hero-actions">
               <Link className="button button-accent" href="/inventory">Browse inventory <ArrowRight size={17} /></Link>
-              <Link className="button button-outline-light" href="/contact">Contact us <ChevronRight size={16} /></Link>
+              <Link className="button button-outline-light" href="/appointments">Book an appointment <CalendarDays size={16} /></Link>
             </div>
             <div className="hero-trust-row"><span><CheckCircle2 size={16} /> Clear pricing</span><span><CheckCircle2 size={16} /> Hand-picked inventory</span></div>
           </div>
@@ -79,11 +83,13 @@ export default async function Home() {
 
       <section className="reviews-section" aria-labelledby="reviews-title"><div className="shell reviews-layout"><div><p className="home-eyebrow home-eyebrow-dark">Customer voices</p><h2 id="reviews-title">Real words<br /><em>matter.</em></h2><p className="reviews-copy">Verified reviews will appear here when an approved dealership review source is connected.</p>{dealership.googleReviewsUrl ? <a className="home-text-link" href={dealership.googleReviewsUrl} target="_blank" rel="noreferrer">See our Google reviews <ArrowRight size={16} /></a> : dealership.facebookUrl ? <a className="home-text-link" href={dealership.facebookUrl} target="_blank" rel="noreferrer">See our Facebook page <ArrowRight size={16} /></a> : <span className="review-note">Verified review profile to be connected.</span>}</div><div className="review-placeholder"><strong>No verified reviews published</strong><p>Customer testimonials will only be shown after an authentic source is connected.</p><div className="review-source"><Sparkles size={16} /> Authentic customer feedback only</div></div></div></section>
 
-      <section className="contact-cta" aria-labelledby="contact-title"><div className="shell contact-cta-inner"><div><p className="home-eyebrow">Ready when you are</p><h2 id="contact-title">Let’s find the<br /><em>right vehicle.</em></h2></div><div className="contact-cta-copy"><p>Tell us what you’re looking for, ask a question, or come see what’s on the lot. We’ll make the next step simple.</p><div className="contact-cta-actions"><Link className="button button-accent" href="/contact">Start a conversation <ArrowRight size={16} /></Link>{dealership.phone && <a className="contact-phone" href={dealership.phoneHref}><Phone size={17} /> {dealership.phone}</a>}</div></div></div></section>
+      <section className="contact-cta" aria-labelledby="contact-title"><div className="shell contact-cta-inner"><div><p className="home-eyebrow">Ready when you are</p><h2 id="contact-title">Let’s find the<br /><em>right vehicle.</em></h2></div><div className="contact-cta-copy"><p>{publicSettings.description || 'Tell us what you’re looking for, ask a question, or come see what’s on the lot. We’ll make the next step simple.'}</p><div className="contact-cta-actions"><Link className="button button-accent" href="/contact">Start a conversation <ArrowRight size={16} /></Link>{publicSettings.phone && <a className="contact-phone" href={phoneHref}><Phone size={17} /> {publicSettings.phone}</a>}</div></div></div></section>
     </main>
 
+    <PublicFooter />
+
     <footer className="home-footer"><div className="shell footer-main"><div className="footer-brand"><Image src="/Glossy Singh Motors Badge Logo.png" width={122} height={59} alt="Singh Motors" /><p>Quality vehicles.<br />Clear answers.</p></div><div className="footer-column"><h3>Explore</h3><Link href="/inventory">Inventory</Link><Link href="/financing">Financing</Link><Link href="/about">About us</Link><Link href="/contact">Contact</Link></div><div className="footer-column"><h3>Visit us</h3>{dealership.mapsUrl ? <a href={dealership.mapsUrl} target="_blank" rel="noreferrer"><MapPin size={14} /> {dealership.address}</a> : <span><MapPin size={14} /> {dealership.address}</span>}<span><Clock3 size={14} /> {dealership.hours[0]}</span><span>{dealership.hours[1]} · {dealership.hours[2]}</span><a href={dealership.phoneHref}><Phone size={14} /> {dealership.phone}</a>{dealership.email && <a href={`mailto:${dealership.email}`}>{dealership.email}</a>}</div><div className="footer-column footer-social"><h3>Connect</h3>{dealership.facebookUrl ? <a href={dealership.facebookUrl} target="_blank" rel="noreferrer"><Facebook size={15} /> Facebook</a> : <span className="footer-placeholder">Facebook page to be added</span>}{dealership.messengerUrl ? <a href={dealership.messengerUrl} target="_blank" rel="noreferrer"><MessageCircle size={15} /> Messenger</a> : <span className="footer-placeholder">Messenger to be added</span>}<Link href="/admin/login">Staff login</Link></div></div><div className="shell footer-bottom"><span>© {new Date().getFullYear()} Singh Motors. All rights reserved.</span>{dealership.contactDetailsArePlaceholder && <span className="footer-placeholder">Contact details shown are placeholders until confirmed.</span>}</div></footer>
-    <a className="floating-contact" href={dealership.phoneHref} aria-label={`Call Singh Motors at ${dealership.phone}`}><Phone size={19} /><span>Talk to us</span></a>
+    <div className="legal-footer-links"><Link href="/appointments">Book an appointment</Link><Link href="/privacy">Privacy Policy</Link><Link href="/terms">Terms of Service</Link></div>{publicSettings.phone && <a className="floating-contact" href={phoneHref} aria-label={`Call ${publicSettings.name} at ${publicSettings.phone}`}><Phone size={19} /><span>Talk to us</span></a>}
     <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }} />
   </>;
 }

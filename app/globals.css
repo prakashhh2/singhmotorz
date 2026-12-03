@@ -118,6 +118,8 @@
 .contact-cta-actions { display:flex; align-items:center; flex-wrap:wrap; gap:18px; }
 .contact-phone { display:flex; align-items:center; gap:8px; color:#fff; font-size:14px; font-weight:800; }
 .home-footer { color:#aeb7ae; background:#101210; }
+.dynamic-home-footer { color:#aeb7ae; background:#101210; }
+main.home-page + .dynamic-home-footer + .home-footer { display:none; }
 .footer-main { display:grid; grid-template-columns:1.4fr .8fr 1.2fr .8fr; gap:36px; padding-top:66px; padding-bottom:56px; }
 .footer-brand img { display:block; width:122px; height:59px; margin-bottom:20px; }
 .footer-brand p { margin:0; color:#7f8b81; font-size:12px; line-height:1.55; }
@@ -158,6 +160,37 @@
   .floating-contact { right:16px; bottom:16px; }
 }
 .admin-main { background:#f3f6f3; }
+.admin-shell { grid-template-columns:240px minmax(0,1fr); }
+.admin-sidebar { position:sticky; top:0; height:100vh; overflow-y:auto; }
+.admin-main { min-height:100vh; overflow:auto; }
+.admin-filter-bar { margin-bottom:18px; }
+.admin-status.hidden { background:#f2e8d8; color:#76531e; }
+.dashboard-stats { grid-template-columns:repeat(4,1fr); }
+.dashboard-stats .stat-card a { display:block; margin-top:12px; color:var(--green); font-size:12px; font-weight:700; }
+.dashboard-panels { display:grid; grid-template-columns:1fr 1fr; gap:15px; }
+.dashboard-panels .settings-card { max-width:none; }
+.check-label { display:flex!important; align-items:center; gap:8px!important; font-weight:500!important; }
+.check-label input { width:auto; }
+.field-note { color:var(--muted); font-size:11px; font-weight:400; }
+.hours-grid { display:grid; gap:10px; margin-bottom:24px; }
+.hour-row { display:grid; grid-template-columns:1.2fr 1fr auto 1fr auto; gap:8px; align-items:center; font-size:12px; }
+.hour-row input { padding:8px; }
+.photo-manager { display:flex; flex-wrap:wrap; gap:10px; padding:12px; border:1px solid var(--line); background:#f8faf8; }
+.photo-manager > div { position:relative; }
+.photo-manager img { border-radius:5px; object-fit:cover; }
+.photo-manager button { position:absolute; top:3px; right:3px; padding:4px; background:#fff; }
+.deal-badge { position:absolute; left:13px; bottom:13px; background:#b8df63; color:#18200c; border-radius:3px; padding:6px 9px; font-size:11px; font-weight:800; }
+.old-price { color:var(--muted); font-size:12px; text-decoration:line-through; }
+.deal-title { color:var(--green); font-size:13px; font-weight:700; }
+.legal-page h1 { margin-bottom:18px; }
+.legal-page h2 { margin-top:35px; font-size:25px; letter-spacing:-.04em; }
+.legal-page h3 { margin-top:22px; font-size:17px; letter-spacing:-.02em; }
+.legal-page li { color:var(--muted); line-height:1.8; margin:4px 0; }
+.legal-page a { color:var(--green); text-decoration:underline; }
+.appointment-link { display:flex; align-items:center; gap:6px; color:var(--green)!important; }
+.contact-appointment-cta { display:flex; align-items:center; gap:14px; margin:0 0 80px; padding:22px; background:var(--mint); border-radius:10px; color:var(--green); }
+.contact-appointment-cta p { margin:0 auto 0 0; font-weight:700; }
+.legal-footer-links { display:flex; justify-content:center; gap:18px; padding:18px; background:#101210; color:#aeb7ae; font-size:11px; }
 .admin-sidebar-brand { display:flex; align-items:center; gap:11px; margin:2px 10px 46px; }
 .admin-sidebar-brand strong, .admin-sidebar-brand small { display:block; }
 .admin-sidebar-brand strong { font:700 16px 'Space Grotesk'; letter-spacing:-.04em; }
@@ -177,4 +210,4 @@
 .bulk-bar input[type='checkbox'], .admin-table input[type='checkbox'] { accent-color:var(--green); width:16px; height:16px; }
 .admin-table .admin-status { min-width:92px; }
 .admin-action:disabled { cursor:not-allowed; opacity:.45; }
-@media(max-width:760px){ .admin-sidebar-brand { margin:0 0 15px; } .admin-sidebar-bottom { display:none; } .admin-nav { display:flex; gap:4px; overflow:auto; } .admin-nav a { min-width:132px; min-height:48px; padding:8px 10px!important; } .admin-nav a small { display:none; } }
+@media(max-width:760px){ .admin-shell { grid-template-columns:1fr; } .admin-sidebar { position:relative; height:auto; overflow:visible; } .admin-sidebar-brand { margin:0 0 15px; } .admin-sidebar-bottom { display:none; } .admin-nav { display:flex; gap:4px; overflow:auto; } .admin-nav a { min-width:132px; min-height:48px; padding:8px 10px!important; } .admin-nav a small { display:none; } .dashboard-stats,.dashboard-panels { grid-template-columns:1fr; } .hour-row { grid-template-columns:1fr 1fr auto 1fr; } .hour-row .check-label { grid-column:1/-1; } .contact-appointment-cta { align-items:flex-start; flex-wrap:wrap; } }
