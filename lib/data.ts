@@ -1,4 +1,16 @@
-export type VehicleStatus = 'Available' | 'Pending' | 'Sold' | 'Draft';
+export type VehicleStatus = 'Available' | 'Pending' | 'Sold' | 'Draft' | 'Hidden';
+
+export type VehicleDeal = {
+  id: string;
+  vehicleId: string;
+  title: string;
+  description: string;
+  originalPrice: number;
+  discountedPrice: number;
+  startsAt: string;
+  expiresAt: string;
+  featured: boolean;
+};
 
 export type Vehicle = {
   id: string;
@@ -12,7 +24,7 @@ export type Vehicle = {
   body: string;
   status: VehicleStatus;
   stock: string;
-  vin: string;
+  vin?: string;
   color: string;
   image: string;
   images: string[];
@@ -27,6 +39,8 @@ export type Vehicle = {
   mpgCity?: number;
   mpgHighway?: number;
   createdAt?: string;
+  deal?: VehicleDeal;
+  photoRecords?: Array<{ id: string; publicUrl: string; sortOrder: number }>;
 };
 
 export const money = (value: number) => new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(value);
