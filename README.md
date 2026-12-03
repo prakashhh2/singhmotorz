@@ -23,7 +23,7 @@ Authentication and Security
 - Optional email-based password recovery through Resend.
 Technology Stack
 Layer	Technology
-Application	Next.js 14, React, TypeScript
+Application	Next.js 16, React 19, TypeScript
 Database	Supabase PostgreSQL
 Authentication	Better Auth
 File storage	Supabase Storage
@@ -69,10 +69,13 @@ Public routes	Staff routes
 /financing	/admin/settings
 /about	
 /contact	
+/appointments	/admin/dashboard
+/privacy	/admin/deals
+/terms	/admin/appointments
 
 
 Local Development
-1. Install dependencies
+1. Use Node.js 20.9 or newer and install dependencies
 npm install
 cp .env.example .env.local
 2. Configure environment variables
@@ -87,6 +90,9 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3001
 Use the exact PostgreSQL connection URI provided by Supabase. Generate the authentication secret with:
 openssl rand -base64 32
 Never commit .env.local or expose server-only credentials to the browser.
+
+Production verification
+Run `npm run check:production` before a release. It audits production and development dependencies, runs ESLint, TypeScript checks, regression tests, and creates a production build. The check requires network access for npm advisory data and a configured build environment; it does not apply database migrations or deploy the application.
 3. Apply database migrations
 For a new Supabase environment:
 npx supabase login
@@ -120,7 +126,9 @@ npm run db:seed:reset
 ```
 The seed and cleanup scripts use `DATABASE_MIGRATION_URL` when provided, otherwise `DATABASE_URL`. Remote databases require typing `DEMO-DATABASE` (or explicitly passing `--yes` after verifying the target); production environments are always blocked. Cleanup deletes only demo inquiries, demo vehicle photos, and vehicles whose stock number begins with `DEMO-`. It never deletes genuine inventory, staff accounts, or sessions.
 
-The existing schema has no tables for daily deals, testimonials, or dealership settings. Demo special-offer data uses the existing vehicle `down_payment` field, and featured inventory uses `vehicles.featured`. Reviews remain an external-link placeholder until an authentic source is configured. Dealership contact details and hours are optional deployment environment variables; they are not hardcoded or stored in browser storage.
+The dealership upgrade adds `vehicle_deals`, `dealership_settings`, `appointments`, `email_notifications`, and `public_rate_limits`. Public inventory is read through the `published_vehicles` projection, which intentionally excludes VIN. Reviews remain an external-link placeholder until an authentic source is configured.
+
+Appointment setup requires `RESEND_API_KEY` and a verified `RESEND_FROM_EMAIL` for delivery. Email failures are recorded without invalidating the saved appointment. The notification destination is stored privately in `dealership_settings.appointment_notification_email` and is never included in the public settings projection.
 Production Readiness and Future Development
 Before production launch, still verify end-to-end staff authentication, vehicle CRUD, Storage uploads, inquiry handling, approved dealership contact/financing copy, HTTPS trusted origins, and any required inventory-feed integration. The application does not include a CarMax API or external inventory feed integration.
 The current implementation does not include a CarMax API or external inventory feed integration.
