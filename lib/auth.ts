@@ -1,7 +1,7 @@
 import { betterAuth } from 'better-auth';
 import { admin } from 'better-auth/plugins';
 import { Pool } from 'pg';
-import { readFileSync } from 'node:fs';
+import { getDatabaseSslConfigError, getPostgresPoolConfig } from './postgres';
 
 const databaseUrl = process.env.DATABASE_URL;
 const baseURL = process.env.BETTER_AUTH_URL || process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000';
@@ -17,26 +17,11 @@ function createDatabase(url = databaseUrl) {
 
   // Keep the module importable during builds; requests still return a clear
   // configuration error until DATABASE_URL and BETTER_AUTH_SECRET are set.
-  const connection = new URL(url || 'postgresql://localhost:5432/singh_motors');
-  const isSupabase = connection.hostname.endsWith('.supabase.com') || connection.hostname.endsWith('.supabase.co');
-  // node-postgres replaces the explicit `ssl` object when sslmode/sslrootcert
-  // appears in the URL, so extract SSL settings before creating the Pool.
-  const sslMode = connection.searchParams.get('sslmode');
-  connection.searchParams.delete('sslmode');
-  connection.searchParams.delete('sslrootcert');
-  const caPath = process.env.DATABASE_SSL_CA;
-
-  const pool = new Pool({
-    connectionString: connection.toString(),
-    max: 3,
+  const pool = new Pool(getPostgresPoolConfig(url || 'postgresql://localhost:5432/singh_motors', {
+    max: 1,
     idleTimeoutMillis: 10_000,
     connectionTimeoutMillis: 5_000,
-    ssl: isSupabase || sslMode
-      ? caPath
-        ? { ca: readFileSync(caPath, 'utf8'), rejectUnauthorized: true }
-        : { rejectUnauthorized: process.env.NODE_ENV === 'production' }
-      : undefined,
-  });
+  }));
   if (url === databaseUrl) globalForAuth.__singhAuthPool = pool;
   return pool;
 }
@@ -55,10 +40,10 @@ export function getAuthConfigError() {
     const url = new URL(process.env.DATABASE_URL || '');
     if (url.protocol !== 'postgres:' && url.protocol !== 'postgresql:') return 'DATABASE_URL must use postgres:// or postgresql://.';
     if (!url.hostname || !url.username || !url.password || !url.pathname.slice(1)) return 'DATABASE_URL must include a PostgreSQL host, username, password, and database name.';
-    return null;
   } catch {
     return 'DATABASE_URL is not a valid PostgreSQL URL.';
   }
+  return getDatabaseSslConfigError();
 }
 
 export function hasValidAuthConfig() {

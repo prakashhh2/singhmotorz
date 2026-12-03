@@ -1,7 +1,7 @@
 import { config } from 'dotenv';
-import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline/promises';
 import { Pool } from 'pg';
+import { getPostgresPoolConfig } from '../lib/postgres';
 
 config({ path: '.env.local', override: true });
 config({ path: '.env', override: false });
@@ -15,17 +15,8 @@ function databaseUrl() {
 function createPool() {
   const rawUrl = databaseUrl();
   const connection = new URL(rawUrl);
-  const sslMode = connection.searchParams.get('sslmode');
-  connection.searchParams.delete('sslmode');
-  connection.searchParams.delete('sslrootcert');
-  const caPath = process.env.DATABASE_SSL_CA;
   const remote = !['localhost', '127.0.0.1', '::1'].includes(connection.hostname);
-  return { remote, pool: new Pool({
-    connectionString: connection.toString(),
-    max: 1,
-    connectionTimeoutMillis: 5_000,
-    ssl: remote || sslMode ? caPath ? { ca: readFileSync(caPath, 'utf8'), rejectUnauthorized: true } : { rejectUnauthorized: process.env.NODE_ENV === 'production' } : undefined,
-  }) };
+  return { remote, pool: new Pool(getPostgresPoolConfig(rawUrl, { max: 1, connectionTimeoutMillis: 5_000 })) };
 }
 
 async function confirmRemote(action: string, remote: boolean) {

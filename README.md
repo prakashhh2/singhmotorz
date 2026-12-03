@@ -83,6 +83,7 @@ NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
 SUPABASE_SECRET_KEY=your-server-only-secret-key
 DATABASE_URL=your-supavisor-transaction-pooler-uri
+DATABASE_CA_CERT_BASE64=base64-encoded-supabase-root-ca
 BETTER_AUTH_SECRET=your-generated-secret
 BETTER_AUTH_URL=http://localhost:3001
 BETTER_AUTH_TRUSTED_ORIGINS=http://localhost:3001
@@ -90,6 +91,8 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3001
 Use the exact PostgreSQL connection URI provided by Supabase. Generate the authentication secret with:
 openssl rand -base64 32
 Never commit .env.local or expose server-only credentials to the browser.
+
+For PostgreSQL TLS verification, download the root certificate from Supabase Dashboard → Database Settings → SSL Configuration, then encode the PEM file as one line. On Linux use `base64 -w 0 prod-ca-2021.crt`; on macOS use `base64 < prod-ca-2021.crt | tr -d '\n'`. Set the resulting value as `DATABASE_CA_CERT_BASE64` in `.env.local` and in Vercel for every environment that uses the Supabase database. The application always uses TLS with `rejectUnauthorized: true`, preserves hostname verification, and removes conflicting `sslmode`, `sslrootcert`, `sslcert`, and `sslkey` URL parameters before creating the pool.
 
 Production verification
 Run `npm run check:production` before a release. It audits production and development dependencies, runs ESLint, TypeScript checks, regression tests, and creates a production build. The check requires network access for npm advisory data and a configured build environment; it does not apply database migrations or deploy the application.

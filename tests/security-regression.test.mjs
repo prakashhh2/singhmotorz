@@ -53,3 +53,13 @@ test('production checks and supported runtime are declared', () => {
   assert.match(packageJson.dependencies.next, /16\.5/);
   assert.equal(packageJson.overrides['cross-spawn'], '7.1.2');
 });
+
+test('PostgreSQL TLS configuration is explicit and cannot be downgraded by URL parameters', () => {
+  const postgres = read('lib/postgres.ts');
+  assert.match(postgres, /DATABASE_CA_CERT_BASE64/);
+  for (const parameter of ['sslmode', 'sslrootcert', 'sslcert', 'sslkey']) assert.match(postgres, new RegExp(`['"]${parameter}['"]`));
+  assert.match(postgres, /rejectUnauthorized: true/);
+  assert.doesNotMatch(postgres, /rejectUnauthorized: false/);
+  assert.match(read('app/api/auth/[...all]/route.ts'), /runtime = 'nodejs'/);
+  assert.match(read('scripts/demo-db.ts'), /getPostgresPoolConfig/);
+});
