@@ -42,11 +42,12 @@ function createDatabase(url = databaseUrl) {
 }
 
 export function getAuthConfigError() {
-  if (!process.env.BETTER_AUTH_SECRET) return 'BETTER_AUTH_SECRET is missing.';
+  if (!process.env.BETTER_AUTH_SECRET || process.env.BETTER_AUTH_SECRET.length < 32) return 'BETTER_AUTH_SECRET must be at least 32 characters.';
   if (process.env.NODE_ENV === 'production' && !process.env.BETTER_AUTH_URL) return 'BETTER_AUTH_URL is missing in production.';
   try {
     const url = new URL(baseURL);
     if (process.env.NODE_ENV === 'production' && url.protocol !== 'https:') return 'BETTER_AUTH_URL must use https:// in production.';
+    if (!['http:', 'https:'].includes(url.protocol)) return 'BETTER_AUTH_URL must use http:// or https://.';
   } catch {
     return 'BETTER_AUTH_URL is not a valid URL.';
   }
