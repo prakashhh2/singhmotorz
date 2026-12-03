@@ -2,13 +2,16 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CarFront, ClipboardList, ExternalLink, LogOut, Settings } from 'lucide-react';
+import { CalendarDays, CarFront, ClipboardList, ExternalLink, Gauge, Gift, LogOut, Settings } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { authClient } from '@/lib/auth-client';
 
 const links = [
+  { href: '/admin/dashboard', label: 'Dashboard', hint: 'Today at a glance', icon: Gauge },
   { href: '/admin/vehicles', label: 'Vehicles', hint: 'Inventory', icon: CarFront },
+  { href: '/admin/deals', label: 'Deals', hint: 'Promotions', icon: Gift },
+  { href: '/admin/appointments', label: 'Appointments', hint: 'Booking requests', icon: CalendarDays },
   { href: '/admin/leads', label: 'Leads', hint: 'Customer inquiries', icon: ClipboardList },
   { href: '/admin/settings', label: 'Settings', hint: 'Dealership details', icon: Settings },
 ];
