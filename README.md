@@ -129,7 +129,18 @@ npm run db:seed:reset
 ```
 The seed and cleanup scripts use `DATABASE_MIGRATION_URL` when provided, otherwise `DATABASE_URL`. Remote databases require typing `DEMO-DATABASE` (or explicitly passing `--yes` after verifying the target); production environments are always blocked. Cleanup deletes only demo inquiries, demo vehicle photos, and vehicles whose stock number begins with `DEMO-`. It never deletes genuine inventory, staff accounts, or sessions.
 
-The dealership upgrade adds `vehicle_deals`, `dealership_settings`, `appointments`, `email_notifications`, and `public_rate_limits`. Public inventory is read through the `published_vehicles` projection, which intentionally excludes VIN. Reviews remain an external-link placeholder until an authentic source is configured.
+The dealership upgrade adds `vehicle_deals`, `dealership_settings`, `appointments`, `email_notifications`, and `public_rate_limits`. Public inventory is read through the `published_vehicles` projection, which intentionally excludes VIN. Reviews are served by the configured live provider adapters described below, with the existing profile link retained as a fallback until a source is configured.
+
+Customer reviews
+The review system fetches approved provider content live through server-side adapters in `lib/reviews/`. Google Places API (New) is the first supported content provider; Facebook, Yelp, and DealerRater are link-only until official API access or a licensed widget is approved. Review text, ratings, names, and avatars are not stored in Supabase or cached by Next.js. The `review_sources` table stores only provider configuration, profile URLs, permitted external identifiers such as a Google Place ID, enabled state, and display order.
+
+To enable Google reviews:
+1. In Google Cloud Console, create/select a billing-enabled project, enable Places API (New), create an API key, and restrict the key to Places API (New). Keep the key server-only; Vercel deployments should use the key through environment variables rather than browser code.
+2. Find the dealership's canonical Google Place ID and set `GOOGLE_PLACE_ID` in `.env.local` and in the appropriate Vercel environments. Staff can override the fallback Place ID from Admin → Settings → Review sources.
+3. Set `GOOGLE_PLACES_API_KEY` and `GOOGLE_PLACE_ID`, apply the latest Supabase migration, then open the protected Review sources settings. Add the official profile URL, enable Google Maps, save, and use Check status.
+4. Use the public preview link to verify Google Maps attribution, original-review links, the Read all reviews and Leave a review actions, and responsive carousel behavior.
+
+Google review text requires the Place Details Enterprise + Atmosphere SKU and the current published pricing page lists a 1,000-request free usage cap followed by $25 per 1,000 requests in the first volume tier in USD; pricing, credits, quotas, and regional terms can change. The application requests only the rating, count, up to five provider-selected reviews, author attribution, and Google Maps action links. Review content is fetched with `no-store`; the public endpoint uses the existing database-backed rate limiter. Review display must retain visible Google Maps attribution, keep content visually distinct, and link each review to its Google Maps source. Review usage is subject to Google's current Places API policies and service-specific terms.
 
 Appointment setup requires `RESEND_API_KEY` and a verified `RESEND_FROM_EMAIL` for delivery. Email failures are recorded without invalidating the saved appointment. The notification destination is stored privately in `dealership_settings.appointment_notification_email` and is never included in the public settings projection.
 Production Readiness and Future Development
