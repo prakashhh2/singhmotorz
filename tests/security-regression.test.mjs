@@ -49,7 +49,7 @@ test('production checks and supported runtime are declared', () => {
   const packageJson = JSON.parse(read('package.json'));
   assert.equal(packageJson.engines.node, '>=20.9.0');
   assert.equal(packageJson.scripts.lint, 'eslint .');
-  assert.equal(packageJson.scripts.test, 'node --test tests/*.test.mjs');
+  assert.equal(packageJson.scripts.test, 'node --test tests/*.test.mjs && tsx --test tests/reviews.test.ts');
   assert.match(packageJson.dependencies.next, /16\.5/);
   assert.equal(packageJson.overrides['cross-spawn'], '7.1.2');
 });
