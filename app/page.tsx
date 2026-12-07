@@ -1,9 +1,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, ChevronRight, Clock3, Facebook, HandCoins, MapPin, MessageCircle, Phone, ShieldCheck, Sparkles, Wrench } from 'lucide-react';
+import { ArrowRight, BadgeCheck, CalendarDays, CheckCircle2, Clock3, Facebook, HandCoins, MapPin, MessageCircle, Phone, ShieldCheck, Wrench } from 'lucide-react';
 import Header from '@/components/Header';
 import VehicleCard from '@/components/VehicleCard';
 import PublicFooter from '@/components/PublicFooter';
+import ReviewSection from '@/components/ReviewSection';
 import { dealership } from '@/lib/dealership';
 import { Vehicle } from '@/lib/data';
 import { getPublishedVehicles } from '@/lib/public-vehicles';
@@ -81,7 +82,7 @@ export default async function Home() {
         <div className="shell why-layout"><div className="why-intro"><p className="home-eyebrow">The Singh standard</p><h2 id="why-title">A better way<br /><em>to buy a car.</em></h2><p>Buying a vehicle should feel exciting, not exhausting. We keep the process direct, the details visible, and the conversation honest from the first hello to the handoff.</p><Link className="button button-light" href="/about">Why Singh Motors <ArrowRight size={16} /></Link></div><div className="why-grid"><article className="why-card"><span className="why-icon"><ShieldCheck size={22} /></span><h3>Transparency first</h3><p>Clear vehicle details and straightforward pricing, so you can make a confident decision.</p></article><article className="why-card"><span className="why-icon"><BadgeCheck size={22} /></span><h3>Quality vehicles</h3><p>A focused inventory built around practical, dependable pre-owned vehicles.</p></article><article className="why-card"><span className="why-icon"><HandCoins size={22} /></span><h3>Real conversations</h3><p>Questions are welcome. Our team will help you understand your options without the pressure.</p></article><article className="why-card"><span className="why-icon"><Wrench size={22} /></span><h3>Here after the sale</h3><p>We want your experience with Singh Motors to feel good long after you leave the lot.</p></article></div></div>
       </section>
 
-      <section className="reviews-section" aria-labelledby="reviews-title"><div className="shell reviews-layout"><div><p className="home-eyebrow home-eyebrow-dark">Customer voices</p><h2 id="reviews-title">Real words<br /><em>matter.</em></h2><p className="reviews-copy">Verified reviews will appear here when an approved dealership review source is connected.</p>{dealership.googleReviewsUrl ? <a className="home-text-link" href={dealership.googleReviewsUrl} target="_blank" rel="noreferrer">See our Google reviews <ArrowRight size={16} /></a> : dealership.facebookUrl ? <a className="home-text-link" href={dealership.facebookUrl} target="_blank" rel="noreferrer">See our Facebook page <ArrowRight size={16} /></a> : <span className="review-note">Verified review profile to be connected.</span>}</div><div className="review-placeholder"><strong>No verified reviews published</strong><p>Customer testimonials will only be shown after an authentic source is connected.</p><div className="review-source"><Sparkles size={16} /> Authentic customer feedback only</div></div></div></section>
+      <ReviewSection fallbackProfileUrl={dealership.googleReviewsUrl || dealership.facebookUrl} />
 
       <section className="contact-cta" aria-labelledby="contact-title"><div className="shell contact-cta-inner"><div><p className="home-eyebrow">Ready when you are</p><h2 id="contact-title">Let’s find the<br /><em>right vehicle.</em></h2></div><div className="contact-cta-copy"><p>{publicSettings.description || 'Tell us what you’re looking for, ask a question, or come see what’s on the lot. We’ll make the next step simple.'}</p><div className="contact-cta-actions"><Link className="button button-accent" href="/contact">Start a conversation <ArrowRight size={16} /></Link>{publicSettings.phone && <a className="contact-phone" href={phoneHref}><Phone size={17} /> {publicSettings.phone}</a>}</div></div></div></section>
     </main>
