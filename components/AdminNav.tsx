@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { CalendarDays, CarFront, ClipboardList, ExternalLink, Gauge, Gift, LogOut, Settings } from 'lucide-react';
+import { CalendarDays, CarFront, ClipboardList, ExternalLink, Gauge, Gift, LogOut, MessageSquareQuote, Settings } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { authClient } from '@/lib/auth-client';
@@ -13,6 +13,7 @@ const links = [
   { href: '/admin/deals', label: 'Deals', hint: 'Promotions', icon: Gift },
   { href: '/admin/appointments', label: 'Appointments', hint: 'Booking requests', icon: CalendarDays },
   { href: '/admin/leads', label: 'Leads', hint: 'Customer inquiries', icon: ClipboardList },
+  { href: '/admin/reviews', label: 'Reviews', hint: 'Customer voices', icon: MessageSquareQuote },
   { href: '/admin/settings', label: 'Settings', hint: 'Dealership details', icon: Settings },
 ];
 
