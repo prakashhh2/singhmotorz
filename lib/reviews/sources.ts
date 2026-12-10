@@ -1,6 +1,8 @@
 import { createSupabaseAdminClient } from '@/lib/supabase/admin';
+import { createSupabasePublicClient } from '@/lib/supabase/public';
 import { getReviewProvider, providerCatalog } from './providers';
-import type { ProviderConfiguration, ReviewProviderId, ReviewProviderResult, ReviewSectionData, ReviewSource } from './types';
+import { mapPublishedReview } from './repository';
+import type { ProviderConfiguration, ReviewProviderId, ReviewSectionData, ReviewSource } from './types';
 
 const providerIds = new Set<ReviewProviderId>(['google', 'facebook', 'yelp', 'dealerrater']);
 
@@ -61,15 +63,15 @@ export function reviewSourcePayload(input: unknown) {
 
 export async function getPublicReviewSection(): Promise<ReviewSectionData> {
   try {
-    const sources = (await getReviewSources()).filter((source) => source.enabled).sort((a, b) => a.displayOrder - b.displayOrder);
-    const providers = await Promise.all(sources.map(async (source): Promise<ReviewProviderResult> => {
-      try { return await getReviewProvider(source.provider).fetchReviews(source); }
-      catch (error) { console.error(`Review provider ${source.provider} failed:`, error instanceof Error ? error.message : 'unknown error'); return { provider: source.provider, label: source.provider, supported: false, status: 'error', reviews: [], attribution: { label: source.provider }, message: 'Review provider is temporarily unavailable.' }; }
-    }));
-    return { providers };
+    const { data, error } = await createSupabasePublicClient().from('published_reviews')
+      .select('id, author_name, rating, review_text, review_date, source, source_url, is_featured')
+      .order('is_featured', { ascending: false })
+      .order('review_date', { ascending: false });
+    if (error) throw error;
+    return { reviews: (data || []).map((row) => mapPublishedReview(row as Record<string, unknown>)).filter((review): review is NonNullable<typeof review> => Boolean(review)) };
   } catch (error) {
     console.error('Review sources query failed:', error instanceof Error ? error.message : 'unknown error');
-    return { providers: [], error: 'Review sources are temporarily unavailable.' };
+    return { reviews: [], error: 'Reviews are temporarily unavailable.' };
   }
 }
 

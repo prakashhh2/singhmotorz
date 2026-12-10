@@ -1,4 +1,5 @@
 export type ReviewProviderId = 'google' | 'facebook' | 'yelp' | 'dealerrater';
+export type ReviewRecordSource = ReviewProviderId | 'manual' | 'other';
 
 export type ReviewSource = {
   id?: string;
@@ -35,6 +36,18 @@ export type CustomerReview = {
   attribution: ReviewAttribution;
 };
 
+export type PublishedReview = {
+  id: string;
+  authorName: string;
+  rating: ReviewRating;
+  text: string;
+  publishedAt: string;
+  source: ReviewRecordSource;
+  sourceUrl?: string;
+  attribution: ReviewAttribution;
+  isFeatured: boolean;
+};
+
 export type ReviewProviderResult = {
   provider: ReviewProviderId;
   label: string;
@@ -51,7 +64,7 @@ export type ReviewProviderResult = {
 };
 
 export type ReviewSectionData = {
-  providers: ReviewProviderResult[];
+  reviews: PublishedReview[];
   error?: string;
 };
 
