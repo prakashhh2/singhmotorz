@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test": "node --test tests/*.test.mjs && tsx --test tests/reviews.test.ts",
+    "test": "node --test tests/*.test.mjs && tsx --test tests/reviews.test.ts tests/reviews-import.test.ts",
     "check:production": "npm audit && npm audit --omit=dev && npm run lint && npx tsc --noEmit && npm test && npm run build",
     "staff": "tsx scripts/staff.ts",
     "auth:migrate": "npx auth@latest migrate --config ./lib/provisioning-auth.ts",
