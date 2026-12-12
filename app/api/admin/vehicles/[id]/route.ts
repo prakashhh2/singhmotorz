@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
-import { getStaffContext } from '@/lib/api-auth';
+import { requireStaffContext } from '@/lib/api-auth';
 import { mapDbVehicle } from '@/lib/vehicle-mapper';
 import { isAllowedImageUrl, isTrustedMutationOrigin } from '@/lib/security';
 import { apiFailure } from '@/lib/api-errors';
@@ -10,8 +10,8 @@ export const runtime = 'nodejs';
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isTrustedMutationOrigin(request)) return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
-  const context = await getStaffContext(request);
-  if (!context) return NextResponse.json({ error: 'Staff authentication required.' }, { status: 401 });
+  const context = await requireStaffContext(request);
+  if (context instanceof NextResponse) return context;
   const patch = await request.json();
   const allowed = ['year', 'make', 'model', 'trim', 'price', 'mileage', 'body_style', 'status', 'stock_number', 'vin', 'color', 'engine', 'transmission', 'drivetrain', 'fuel_type', 'description', 'features', 'down_payment', 'featured', 'cover_image_url'];
   const update: Record<string, unknown> = {};
@@ -34,8 +34,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isTrustedMutationOrigin(request)) return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
-  const context = await getStaffContext(request);
-  if (!context) return NextResponse.json({ error: 'Staff authentication required.' }, { status: 401 });
+  const context = await requireStaffContext(request);
+  if (context instanceof NextResponse) return context;
   const { data: photos } = await context.supabase.from('vehicle_photos').select('storage_path').eq('vehicle_id', id);
   if (photos?.length) await context.supabase.storage.from('vehicle-photos').remove(photos.map((photo) => photo.storage_path));
   const { error } = await context.supabase.from('vehicles').delete().eq('id', id);
