@@ -16,7 +16,7 @@ async function readPublishedVehicles(): Promise<Vehicle[]> {
   if (error) throw new Error(`Supabase inventory query failed: ${error.message}`);
   const ids = (data || []).map((row) => row.id).filter(Boolean);
   const { data: photos, error: photosError } = ids.length
-    ? await supabase.from('vehicle_photos').select('vehicle_id, public_url, sort_order').in('vehicle_id', ids).order('sort_order')
+    ? await supabase.from('published_vehicle_photos').select('vehicle_id, public_url, sort_order').in('vehicle_id', ids).order('sort_order')
     : { data: [], error: null };
   if (photosError) throw new Error(`Supabase vehicle photos query failed: ${photosError.message}`);
   const { data: deals, error: dealsError } = ids.length
