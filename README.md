@@ -118,6 +118,13 @@ npm run dev -- -p 3001
 Inventory Management
 The platform currently supports manual vehicle entry, including VIN, stock number, year, make, model, trim, price, mileage, body style, color, engine, transmission, drivetrain, fuel type, MPG, features, description, and photos. Published vehicles are displayed in the public inventory; drafts remain restricted to staff.
 
+Vehicle photo uploads
+Vehicle photos are processed in the browser before they leave the staff device. JPEG, PNG, WebP, HEIC, and HEIF files are accepted; HEIC/HEIF decoding is loaded only when needed. Images are orientation-corrected, stripped of EXIF metadata, resized down to a maximum 1920px long edge, and encoded as WebP or JPEG under the 1 MB storage limit (the optimizer targets roughly 200–500 KB when the image content allows it). Original files are never sent through a Next.js or Vercel request body.
+
+After processing, the protected `/api/admin/uploads/sign` route creates a short-lived, staff-bound upload session and signed Supabase Storage upload URL. The browser uploads directly to the existing `vehicle-photos` bucket, then `/api/admin/vehicles/[id]/photos` verifies the session, object metadata, size, and ownership before attaching the image to `vehicle_photos`. Unfinished sessions expire after 30 minutes and are cleaned up when a later upload is signed. Migration `202612120010_vehicle_upload_sessions.sql` must be applied before using this flow.
+
+The Admin → Vehicles editor supports drag-and-drop, file browsing, previews, upload status, retry, removal, reorder, and cover-photo selection. No new environment variables are required. If a session was created before the database migration was applied, apply the migration and retry the upload from the vehicle editor.
+
 Database Seeding
 The repository contains one repeatable development fixture source at `supabase/seed.sql`. It creates exactly 10 vehicles with `DEMO-001` through `DEMO-010` stock numbers, three clearly labeled demo inquiries, vehicle photos, featured flags, and down-payment offer data. Demo VIN values use the `DEMO-VIN-*` prefix and are not real vehicle identifiers.
 
@@ -137,6 +144,11 @@ Reviews are imported or added by authenticated staff in Admin → Reviews and pe
 JSON imports accept an array (or `{ "reviews": [] }`) with `author_name`, `rating`, `review_text`, `review_date`, and `source`. Optional fields are `source_url`, `external_review_id`, `is_published`, and `is_featured`. CSV imports use those same snake_case headers. Duplicate external IDs and matching name/date/text combinations are rejected by database unique indexes and skipped by the import route.
 
 Set the Google business review URL in Admin → Settings → Google review URL. The public section uses it for the “Read More Reviews on Google” and “Write a Google Review” links. Imported review ratings are displayed per review and are never presented as the dealership's overall Google rating. Existing Google/Facebook/Yelp/DealerRater provider configuration remains available under Settings for approved connection checks and profile links; it is not required for public review display.
+
+Admin authentication
+The admin shell is rendered only by `app/admin/(protected)/layout.tsx`, after the server validates the Better Auth session and confirms the Better Auth user has the existing `admin` staff role and is not banned or expired. `/admin/login`, `/admin/forgot-password`, and `/admin/reset-password` use a separate authentication layout and never render staff navigation. The existing `/reset-password` URL remains available for compatibility.
+
+Administrative API handlers use `requireStaffContext()` independently of the proxy. Missing sessions return 401, authenticated non-staff accounts return 403, and unavailable auth/database configuration fails closed with 503. The proxy only provides early navigation redirects and private no-store headers. Public Supabase access is limited to published projection views; migration `202612120011_admin_public_surface_hardening.sql` removes public access to base vehicle and photo tables.
 
 Appointment setup requires `RESEND_API_KEY` and a verified `RESEND_FROM_EMAIL` for delivery. Email failures are recorded without invalidating the saved appointment. The notification destination is stored privately in `dealership_settings.appointment_notification_email` and is never included in the public settings projection.
 Production Readiness and Future Development
@@ -183,6 +195,8 @@ Troubleshooting
 - Login redirects back to the login page: confirm the domain is present in `BETTER_AUTH_TRUSTED_ORIGINS` and that the site uses HTTPS in production.
 - Inventory is empty: verify migrations, the Supabase publishable key, RLS policies, and that vehicles are not still `Draft`.
 - Uploads fail: confirm the `vehicle-photos` bucket and storage policies were created by the inventory migration, and that `SUPABASE_SECRET_KEY` is server-only.
+- Vehicle photo signing returns an error: apply all pending migrations, including `202612120010_vehicle_upload_sessions.sql`, then sign in again and retry. The browser must also have the public Supabase URL and publishable key configured.
+- Admin routes redirect unexpectedly or inventory photos are unavailable: apply `202612120011_admin_public_surface_hardening.sql` before deploying the application code, then confirm the staff account was provisioned with the `admin` role.
 - Pooler errors during migrations: use a direct or session-mode `DATABASE_MIGRATION_URL`; keep the transaction-pooler URL for application requests.
 - Images fail to render: verify the stored URL is an HTTPS Supabase Storage URL covered by `next.config.mjs`.
 - A deployment uses stale inventory: allow the 60-second revalidation window or perform a staff update, which invalidates the public inventory tag.
