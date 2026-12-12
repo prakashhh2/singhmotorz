@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { getStaffContext } from '@/lib/api-auth';
+import { requireStaffContext } from '@/lib/api-auth';
 import { apiFailure } from '@/lib/api-errors';
 import { insertReviewRecords, reviewSelect } from '@/lib/reviews/repository';
 import { normalizeReview, parseReviewCsv, parseReviewJson, ReviewValidationError } from '@/lib/reviews/import';
@@ -15,8 +15,8 @@ function validationFailure(error: unknown) {
 }
 
 export async function GET(request: Request) {
-  const context = await getStaffContext(request);
-  if (!context) return NextResponse.json({ error: 'Staff authentication required.' }, { status: 401 });
+  const context = await requireStaffContext(request);
+  if (context instanceof NextResponse) return context;
   try {
     const params = new URL(request.url).searchParams;
     const search = (params.get('search') || '').replace(/[^a-zA-Z0-9 _-]/g, '').trim().slice(0, 100);
@@ -34,8 +34,8 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   if (!isTrustedMutationOrigin(request)) return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
-  const context = await getStaffContext(request);
-  if (!context) return NextResponse.json({ error: 'Staff authentication required.' }, { status: 401 });
+  const context = await requireStaffContext(request);
+  if (context instanceof NextResponse) return context;
   try {
     const contentType = request.headers.get('content-type') || '';
     let records;

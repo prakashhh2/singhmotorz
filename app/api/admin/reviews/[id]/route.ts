@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath } from 'next/cache';
-import { getStaffContext } from '@/lib/api-auth';
+import { requireStaffContext } from '@/lib/api-auth';
 import { apiFailure } from '@/lib/api-errors';
 import { isTrustedMutationOrigin } from '@/lib/security';
 
@@ -13,8 +13,8 @@ async function reviewId(params: Promise<{ id: string }>) {
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!isTrustedMutationOrigin(request)) return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
-  const context = await getStaffContext(request);
-  if (!context) return NextResponse.json({ error: 'Staff authentication required.' }, { status: 401 });
+  const context = await requireStaffContext(request);
+  if (context instanceof NextResponse) return context;
   try {
     const id = await reviewId(params);
     if (!id) return NextResponse.json({ error: 'Review ID is invalid.' }, { status: 400 });
@@ -32,8 +32,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!isTrustedMutationOrigin(request)) return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
-  const context = await getStaffContext(request);
-  if (!context) return NextResponse.json({ error: 'Staff authentication required.' }, { status: 401 });
+  const context = await requireStaffContext(request);
+  if (context instanceof NextResponse) return context;
   const id = await reviewId(params);
   if (!id) return NextResponse.json({ error: 'Review ID is invalid.' }, { status: 400 });
   const { error } = await context.supabase.from('reviews').delete().eq('id', id);

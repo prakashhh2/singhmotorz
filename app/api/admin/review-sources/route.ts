@@ -1,23 +1,23 @@
 import { NextResponse } from 'next/server';
 import { getAdminReviewSources, getReviewSources, reviewSourcePayload } from '@/lib/reviews/sources';
 import { getReviewProvider } from '@/lib/reviews/providers';
-import { getStaffContext } from '@/lib/api-auth';
+import { requireStaffContext } from '@/lib/api-auth';
 import { isTrustedMutationOrigin } from '@/lib/security';
 import { apiFailure } from '@/lib/api-errors';
 
 export const runtime = 'nodejs';
 
 export async function GET(request: Request) {
-  const context = await getStaffContext(request);
-  if (!context) return NextResponse.json({ error: 'Staff authentication required.' }, { status: 401 });
+  const context = await requireStaffContext(request);
+  if (context instanceof NextResponse) return context;
   try { return NextResponse.json({ sources: await getAdminReviewSources() }); }
   catch (error) { return apiFailure('Admin review source load failed', error); }
 }
 
 export async function PATCH(request: Request) {
   if (!isTrustedMutationOrigin(request)) return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
-  const context = await getStaffContext(request);
-  if (!context) return NextResponse.json({ error: 'Staff authentication required.' }, { status: 401 });
+  const context = await requireStaffContext(request);
+  if (context instanceof NextResponse) return context;
   try {
     const sources = reviewSourcePayload((await request.json()).sources);
     const { error } = await context.supabase.from('review_sources').upsert(sources, { onConflict: 'provider' });
@@ -28,8 +28,8 @@ export async function PATCH(request: Request) {
 
 export async function POST(request: Request) {
   if (!isTrustedMutationOrigin(request)) return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
-  const context = await getStaffContext(request);
-  if (!context) return NextResponse.json({ error: 'Staff authentication required.' }, { status: 401 });
+  const context = await requireStaffContext(request);
+  if (context instanceof NextResponse) return context;
   try {
     const providerId = (await request.json()).provider;
     const source = (await getReviewSources()).find((item) => item.provider === providerId);
