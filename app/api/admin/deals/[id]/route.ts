@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getStaffContext } from '@/lib/api-auth';
+import { requireStaffContext } from '@/lib/api-auth';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { isTrustedMutationOrigin } from '@/lib/security';
 import { apiFailure } from '@/lib/api-errors';
@@ -10,8 +10,8 @@ const allowed = ['vehicle_id', 'title', 'description', 'original_price', 'discou
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isTrustedMutationOrigin(request)) return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
-  const context = await getStaffContext(request);
-  if (!context) return NextResponse.json({ error: 'Staff authentication required.' }, { status: 401 });
+  const context = await requireStaffContext(request);
+  if (context instanceof NextResponse) return context;
   const body = await request.json(); const update: Record<string, unknown> = {};
   for (const key of allowed) if (body[key] !== undefined) update[key] = body[key];
   if (update.original_price !== undefined) update.original_price = Number(update.original_price);
@@ -25,8 +25,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isTrustedMutationOrigin(request)) return NextResponse.json({ error: 'Invalid request origin.' }, { status: 403 });
-  const context = await getStaffContext(request);
-  if (!context) return NextResponse.json({ error: 'Staff authentication required.' }, { status: 401 });
+  const context = await requireStaffContext(request);
+  if (context instanceof NextResponse) return context;
   const { error } = await context.supabase.from('vehicle_deals').delete().eq('id', id);
   if (error) return apiFailure('Admin deal deletion failed', error, 400);
   revalidateTag('published-vehicles', 'max'); revalidatePath('/', 'page'); revalidatePath('/inventory', 'page');
