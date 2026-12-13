@@ -23,7 +23,7 @@ export async function PATCH(request: Request) {
     if (!payload.name) return NextResponse.json({ error: 'Dealership name is required.' }, { status: 400 });
     const { data, error } = await context.supabase.from('dealership_settings').upsert(payload, { onConflict: 'id' }).select('*').single();
     if (error) return apiFailure('Admin settings save failed', error, 400);
-    revalidatePath('/', 'page'); revalidatePath('/contact', 'page'); revalidatePath('/appointments', 'page');
-    return NextResponse.json({ ok: true, settings: data });
+    revalidatePath('/', 'page'); revalidatePath('/contact', 'page'); revalidatePath('/appointments', 'page'); revalidatePath('/about', 'page'); revalidatePath('/financing', 'page'); revalidatePath('/privacy', 'page'); revalidatePath('/terms', 'page');
+    return NextResponse.json({ ok: true, settings: await getAdminSettings() });
   } catch (error) { return apiFailure('Admin settings save failed', error, 400); }
 }
