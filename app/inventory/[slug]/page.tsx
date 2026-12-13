@@ -1,7 +1,16 @@
 import { notFound } from 'next/navigation';
+import type { Metadata } from 'next';
 import Header from '@/components/Header';
 import VehicleDetail from '@/components/VehicleDetail';
 import { getPublishedVehicles } from '@/lib/public-vehicles';
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params;
+  const vehicle = (await getPublishedVehicles().catch(() => [])).find((item) => item.slug === slug);
+  if (!vehicle) return { title: 'Vehicle Details | Singh Motors' };
+  const title = `${vehicle.year} ${vehicle.make} ${vehicle.model}${vehicle.trim ? ` ${vehicle.trim}` : ''} | Singh Motors`;
+  return { title, description: vehicle.description || `${title} available at Singh Motors in Tickfaw, Louisiana. View photos, pricing, mileage, and vehicle details.` };
+}
 
 export default async function VehiclePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
@@ -14,5 +23,11 @@ export default async function VehiclePage({ params }: { params: Promise<{ slug: 
   }
   const vehicle = inventory.find((item) => item.slug === slug);
   if (!vehicle) notFound();
-  return <><Header /><VehicleDetail initialVehicle={vehicle} /></>;
+  const relatedVehicles = inventory
+    .filter((item) => item.id !== vehicle.id)
+    .map((item) => ({ item, score: (item.body === vehicle.body ? 3 : 0) + (item.make === vehicle.make ? 2 : 0) + (Math.abs(item.price - vehicle.price) <= Math.max(vehicle.price * .25, 5000) ? 1 : 0) }))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 4)
+    .map(({ item }) => item);
+  return <><Header /><VehicleDetail initialVehicle={vehicle} relatedVehicles={relatedVehicles} /></>;
 }

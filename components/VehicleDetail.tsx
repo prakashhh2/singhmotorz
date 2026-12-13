@@ -2,15 +2,135 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, ArrowRight, CalendarDays, Check, ChevronLeft, ChevronRight, CircleGauge, Fuel, Gauge, Images, Maximize2, Minus, Palette, Phone, Plus, Share2, X, Zap } from 'lucide-react';
 import InquiryForm from './InquiryForm';
+import VehicleCard from './VehicleCard';
 import { Vehicle, money, miles } from '@/lib/data';
 import { fetchPublicVehicles } from '@/lib/client-vehicles';
 import { dealership } from '@/lib/dealership';
 
-export default function VehicleDetail({ initialVehicle }: { initialVehicle: Vehicle }) {
+type VehicleDetailProps = { initialVehicle: Vehicle; relatedVehicles?: Vehicle[] };
+type Spec = { label: string; value: string; icon: typeof Gauge };
+
+const fallbackImage = '/Glossy Singh Motors Badge Logo.png';
+
+function clamp(value: number, minimum: number, maximum: number) { return Math.min(maximum, Math.max(minimum, value)); }
+
+function displayValue(value: unknown) {
+  return value === 0 ? '0' : typeof value === 'string' ? value.trim() : value == null ? '' : String(value);
+}
+
+export default function VehicleDetail({ initialVehicle, relatedVehicles = [] }: VehicleDetailProps) {
   const [vehicle, setVehicle] = useState(initialVehicle);
-  useEffect(() => { const update = () => fetchPublicVehicles().then((list) => setVehicle(list.find((item) => item.id === initialVehicle.id || item.slug === initialVehicle.slug) || initialVehicle)).catch(() => undefined); window.addEventListener('singh-vehicles-updated', update); update(); return () => window.removeEventListener('singh-vehicles-updated', update); }, [initialVehicle]);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [brokenImages, setBrokenImages] = useState<Set<string>>(new Set());
+  const [shareMessage, setShareMessage] = useState('');
+  const lightboxCloseRef = useRef<HTMLButtonElement>(null);
+  const galleryTriggerRef = useRef<HTMLButtonElement>(null);
+  const touchStartX = useRef<number | null>(null);
+  const pinchStart = useRef<{ distance: number; zoom: number } | null>(null);
+
+  useEffect(() => {
+    const update = () => fetchPublicVehicles().then((list) => { setVehicle(list.find((item) => item.id === initialVehicle.id || item.slug === initialVehicle.slug) || initialVehicle); setActiveIndex(0); }).catch(() => undefined);
+    window.addEventListener('singh-vehicles-updated', update);
+    update();
+    return () => window.removeEventListener('singh-vehicles-updated', update);
+  }, [initialVehicle]);
+
+  const images = useMemo(() => { const list = Array.from(new Set([vehicle.image, ...vehicle.images].filter(Boolean))); return list.length ? list : [fallbackImage]; }, [vehicle.image, vehicle.images]);
+  const activeImage = images[activeIndex] || fallbackImage;
   const price = vehicle.deal?.discountedPrice ?? vehicle.price;
-  return <main className="shell"><div className="detail-layout"><div><div className="gallery-main" style={{position:'relative'}}><Image fill sizes="(max-width: 760px) 100vw, 60vw" src={vehicle.image || '/Glossy Singh Motors Badge Logo.png'} alt={`${vehicle.year} ${vehicle.make} ${vehicle.model}`} /></div><div className="gallery-thumbs">{vehicle.images.map((image) => <Image key={image} width={80} height={56} src={image} alt="Vehicle thumbnail" />)}</div></div><div className="detail-copy"><p className="eyebrow">{`${vehicle.status} · Stock ${vehicle.stock}`}</p><h1>{vehicle.year} {vehicle.make} {vehicle.model}</h1><p className="subline">{vehicle.trim} · {vehicle.color}</p>{vehicle.deal && <p className="deal-title">{vehicle.deal.title}: save {money(vehicle.deal.originalPrice - vehicle.deal.discountedPrice)}</p>}<div className="detail-price">{money(price)}</div>{vehicle.deal && <p className="old-price">Original price {money(vehicle.deal.originalPrice)}</p>}{vehicle.downPayment && <p className="down-payment">Verified down payment from <strong>{money(vehicle.downPayment)}</strong> — ask about available options.</p>}<div className="spec-grid"><div className="spec"><small>Mileage</small><strong>{miles(vehicle.mileage)}</strong></div><div className="spec"><small>Body style</small><strong>{vehicle.body}</strong></div><div className="spec"><small>Color</small><strong>{vehicle.color}</strong></div></div>{vehicle.status !== 'Sold' ? <div className="detail-actions"><a className="button button-green" href={`/appointments?vehicle=${encodeURIComponent(vehicle.id)}`}>Book appointment <span aria-hidden="true">→</span></a><Link className="button button-light" href={`/financing?vehicle=${encodeURIComponent(vehicle.id)}`}>Financing <span aria-hidden="true">→</span></Link>{dealership.phone && <a className="button button-light" href={dealership.phoneHref}>Call us</a>}</div> : <div className="detail-actions"><span className="button button-dark">Sold vehicle</span><Link className="button button-light" href="/inventory">See available cars</Link></div>}<p className="detail-note">Prices do not include tax, title, license, or dealer documentation fees. Please verify availability with our team.</p></div></div>{vehicle.status !== 'Sold' && <section id="availability" className="contact-grid" style={{borderTop:'1px solid var(--line)', paddingTop:55}}><div><p className="eyebrow">Have a question?</p><h2 style={{fontSize:38}}>Let’s talk about this {vehicle.model}.</h2><p style={{color:'var(--muted)',lineHeight:1.7}}>Send us a note and a Singh Motors team member will confirm availability and answer your questions.</p></div><InquiryForm vehicleId={vehicle.id} /></section>}</main>;
+  const specs = useMemo<Spec[]>(() => {
+    const values: Array<Spec | null> = [
+      { label: 'Mileage', value: displayValue(miles(vehicle.mileage)), icon: Gauge },
+      { label: 'Body style', value: displayValue(vehicle.body), icon: CircleGauge },
+      { label: 'Exterior color', value: displayValue(vehicle.color), icon: Palette },
+      { label: 'Engine', value: displayValue(vehicle.engine), icon: Zap },
+      { label: 'Transmission', value: displayValue(vehicle.transmission), icon: CircleGauge },
+      { label: 'Drivetrain', value: displayValue(vehicle.drivetrain), icon: Gauge },
+      { label: 'Fuel type', value: displayValue(vehicle.fuelType), icon: Fuel },
+      { label: 'Fuel economy', value: vehicle.mpgCity || vehicle.mpgHighway ? `${vehicle.mpgCity ? `${vehicle.mpgCity} city` : ''}${vehicle.mpgCity && vehicle.mpgHighway ? ' / ' : ''}${vehicle.mpgHighway ? `${vehicle.mpgHighway} highway` : ''} MPG` : '', icon: Fuel },
+      { label: 'Model year', value: displayValue(vehicle.year), icon: CalendarDays },
+      { label: 'Make', value: displayValue(vehicle.make), icon: CircleGauge },
+      { label: 'Model', value: displayValue(vehicle.model), icon: CircleGauge },
+      { label: 'Trim', value: displayValue(vehicle.trim), icon: CircleGauge },
+      { label: 'Stock number', value: displayValue(vehicle.stock), icon: Images },
+      { label: 'Availability', value: displayValue(vehicle.status), icon: Check },
+    ];
+    return values.filter((spec): spec is Spec => Boolean(spec?.value));
+  }, [vehicle]);
+
+  useEffect(() => {
+    if (!lightboxOpen) return undefined;
+    const previousFocus = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    lightboxCloseRef.current?.focus();
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') setLightboxOpen(false);
+      if (event.key === 'ArrowLeft') setActiveIndex((index) => (index - 1 + images.length) % images.length);
+      if (event.key === 'ArrowRight') setActiveIndex((index) => (index + 1) % images.length);
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => { document.body.style.overflow = previousOverflow; window.removeEventListener('keydown', onKeyDown); previousFocus?.focus(); };
+  }, [lightboxOpen, images.length]);
+
+  function changeImage(nextIndex: number) {
+    setActiveIndex((nextIndex + images.length) % images.length);
+    setZoom(1);
+  }
+
+  function markBroken(source: string) { setBrokenImages((current) => new Set(current).add(source)); }
+
+  function imageSource(source: string) { return brokenImages.has(source) ? fallbackImage : source; }
+
+  async function shareVehicle() {
+    const url = window.location.href;
+    try {
+      if (navigator.share) await navigator.share({ title: `${vehicle.year} ${vehicle.make} ${vehicle.model}`, url });
+      else { await navigator.clipboard.writeText(url); setShareMessage('Link copied'); }
+    } catch { setShareMessage(''); }
+    window.setTimeout(() => setShareMessage(''), 2200);
+  }
+
+  function touchDistance(touches: React.TouchList) {
+    const first = touches[0]; const second = touches[1];
+    return Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY);
+  }
+
+  function onGalleryTouchStart(event: React.TouchEvent) {
+    if (event.touches.length === 2) pinchStart.current = { distance: touchDistance(event.touches), zoom };
+    else touchStartX.current = event.touches[0]?.clientX ?? null;
+  }
+
+  function onGalleryTouchMove(event: React.TouchEvent) {
+    if (event.touches.length === 2 && pinchStart.current) {
+      event.preventDefault();
+      setZoom(clamp(pinchStart.current.zoom * touchDistance(event.touches) / pinchStart.current.distance, 1, 3));
+    }
+  }
+
+  function onGalleryTouchEnd(event: React.TouchEvent) {
+    if (pinchStart.current) { pinchStart.current = null; return; }
+    const start = touchStartX.current; const end = event.changedTouches[0]?.clientX ?? null;
+    touchStartX.current = null;
+    if (start != null && end != null && Math.abs(end - start) > 45) changeImage(activeIndex + (end < start ? 1 : -1));
+  }
+
+  return <main className="vehicle-detail-page"><div className="shell"><nav className="vehicle-breadcrumbs" aria-label="Breadcrumb"><Link href="/inventory"><ArrowLeft size={15} /> Back to inventory</Link><span aria-hidden="true">/</span><span>{vehicle.year} {vehicle.make} {vehicle.model}</span></nav><section className="vehicle-detail-hero"><VehicleGallery triggerRef={galleryTriggerRef} images={images} activeIndex={activeIndex} activeImage={activeImage} onChange={changeImage} onOpen={() => { setLightboxOpen(true); setZoom(1); }} onBroken={markBroken} imageSource={imageSource} onTouchStart={onGalleryTouchStart} onTouchMove={onGalleryTouchMove} onTouchEnd={onGalleryTouchEnd} /><VehicleSummary vehicle={vehicle} price={price} onShare={shareVehicle} shareMessage={shareMessage} /></section><section className="vehicle-overview-section" aria-labelledby="vehicle-overview-title"><div className="vehicle-section-heading"><div><p className="eyebrow">The details</p><h2 id="vehicle-overview-title">Vehicle overview</h2></div><span>{specs.length} verified details</span></div><div className="vehicle-spec-grid">{specs.map(({ label, value, icon: Icon }) => <div className="vehicle-spec-card" key={label}><Icon size={18} aria-hidden="true" /><small>{label}</small><strong>{value}</strong></div>)}</div></section>{(vehicle.description || vehicle.features?.length) && <section className="vehicle-information-grid"><div className="vehicle-description" id="about-vehicle">{vehicle.description && <><p className="eyebrow">About this vehicle</p><h2>Ready for the road ahead.</h2><p className="vehicle-description-copy">{vehicle.description}</p></>}</div>{Boolean(vehicle.features?.length) && <div className="vehicle-features" id="features"><p className="eyebrow">Features &amp; equipment</p><h2>What comes with it.</h2><ul>{vehicle.features?.map((feature) => <li key={feature}><Check size={16} aria-hidden="true" />{feature}</li>)}</ul></div>}</section>}{relatedVehicles.length > 0 && <section className="related-vehicles" aria-labelledby="related-vehicles-title"><div className="vehicle-section-heading"><div><p className="eyebrow">Keep looking</p><h2 id="related-vehicles-title">You may also like</h2></div><Link className="text-link" href="/inventory">View all inventory <ArrowRight size={15} /></Link></div><div className="vehicle-grid">{relatedVehicles.map((item) => <VehicleCard key={item.id} vehicle={item} />)}</div></section>}{vehicle.status !== 'Sold' && <section id="contact-dealership" className="vehicle-contact-section"><div><p className="eyebrow">Need a closer look?</p><h2>Let’s talk about this {vehicle.model}.</h2><p>Send us a note and a Singh Motors team member will confirm availability and answer your questions.</p></div><InquiryForm vehicleId={vehicle.id} /></section>}</div>{lightboxOpen && <div className="vehicle-lightbox" role="dialog" aria-modal="true" aria-label="Vehicle photo gallery" onMouseDown={(event) => { if (event.target === event.currentTarget) setLightboxOpen(false); }}><div className="vehicle-lightbox-panel"><div className="vehicle-lightbox-toolbar"><span>{activeIndex + 1} / {images.length}</span><div><button type="button" onClick={() => setZoom(clamp(zoom - .25, 1, 3))} disabled={zoom <= 1} aria-label="Zoom out"><Minus size={18} /></button><button type="button" onClick={() => setZoom(clamp(zoom + .25, 1, 3))} disabled={zoom >= 3} aria-label="Zoom in"><Plus size={18} /></button><button type="button" ref={lightboxCloseRef} onClick={() => setLightboxOpen(false)} aria-label="Close gallery"><X size={20} /></button></div></div><div className="vehicle-lightbox-stage" onTouchStart={onGalleryTouchStart} onTouchMove={onGalleryTouchMove} onTouchEnd={onGalleryTouchEnd}><button type="button" className="vehicle-lightbox-arrow previous" onClick={() => changeImage(activeIndex - 1)} aria-label="Previous photo"><ChevronLeft size={28} /></button>{brokenImages.has(activeImage) ? <div className="vehicle-image-fallback"><Images size={35} /><span>Photo unavailable</span></div> : <Image fill sizes="100vw" src={imageSource(activeImage)} alt={`${vehicle.year} ${vehicle.make} ${vehicle.model} photo ${activeIndex + 1}`} className="vehicle-lightbox-image" style={{ transform: `scale(${zoom})` }} onError={() => markBroken(activeImage)} priority /> }<button type="button" className="vehicle-lightbox-arrow next" onClick={() => changeImage(activeIndex + 1)} aria-label="Next photo"><ChevronRight size={28} /></button></div><div className="vehicle-lightbox-help">Use arrow keys or swipe to browse · Pinch or use + / − to zoom</div></div></div>}</main>;
+}
+
+function VehicleGallery({ triggerRef, images, activeIndex, activeImage, onChange, onOpen, onBroken, imageSource, onTouchStart, onTouchMove, onTouchEnd }: { triggerRef: React.RefObject<HTMLButtonElement | null>; images: string[]; activeIndex: number; activeImage: string; onChange: (index: number) => void; onOpen: () => void; onBroken: (source: string) => void; imageSource: (source: string) => string; onTouchStart: (event: React.TouchEvent) => void; onTouchMove: (event: React.TouchEvent) => void; onTouchEnd: (event: React.TouchEvent) => void }) {
+  return <section className="vehicle-gallery" aria-label="Vehicle photos"><div className="vehicle-gallery-stage-wrap"><button type="button" ref={triggerRef} className="vehicle-gallery-stage" onClick={onOpen} onTouchStart={onTouchStart} onTouchMove={onTouchMove} onTouchEnd={onTouchEnd} aria-label="Open vehicle photos fullscreen">{activeImage && <Image fill priority sizes="(max-width: 900px) 100vw, 60vw" src={imageSource(activeImage)} alt="Vehicle main photo" className="vehicle-gallery-image" onError={() => onBroken(activeImage)} /> }<span className="vehicle-gallery-counter">{activeIndex + 1} / {images.length}</span><span className="vehicle-gallery-expand"><Maximize2 size={16} /> View fullscreen</span></button><button type="button" className="vehicle-gallery-arrow previous" onClick={() => onChange(activeIndex - 1)} aria-label="Previous vehicle photo"><ChevronLeft size={23} /></button><button type="button" className="vehicle-gallery-arrow next" onClick={() => onChange(activeIndex + 1)} aria-label="Next vehicle photo"><ChevronRight size={23} /></button></div><div className="vehicle-gallery-controls"><div className="vehicle-thumbnails" role="list" aria-label="Vehicle photo thumbnails">{images.map((image, index) => <button type="button" role="listitem" className={index === activeIndex ? 'active' : ''} key={image} onClick={() => onChange(index)} aria-label={`View photo ${index + 1}`} aria-current={index === activeIndex ? 'true' : undefined}>{brokenImagesFallback(image, imageSource(image), onBroken, index)}</button>)}</div><button type="button" className="vehicle-view-all" onClick={onOpen}><Images size={16} /> View all {images.length} photos</button></div></section>;
+}
+
+function brokenImagesFallback(source: string, resolvedSource: string, onBroken: (source: string) => void, index: number) {
+  return resolvedSource === fallbackImage && source !== fallbackImage ? <span className="vehicle-thumb-fallback"><Images size={16} /></span> : <Image width={92} height={65} loading={index === 0 ? 'eager' : 'lazy'} src={resolvedSource} alt="" onError={() => onBroken(source)} />;
+}
+
+function VehicleSummary({ vehicle, price, onShare, shareMessage }: { vehicle: Vehicle; price: number; onShare: () => void; shareMessage: string }) {
+  return <section className="vehicle-summary"><div className="vehicle-summary-top"><span className={`vehicle-availability ${vehicle.status.toLowerCase()}`}><Check size={13} /> {vehicle.status}</span><span>Stock #{vehicle.stock}</span><button type="button" className="vehicle-share" onClick={onShare} aria-label="Share vehicle"><Share2 size={18} />{shareMessage && <span role="status">{shareMessage}</span>}</button></div><p className="eyebrow">{vehicle.year} {vehicle.make}</p><h1>{vehicle.model} {vehicle.trim && <span>{vehicle.trim}</span>}</h1><p className="vehicle-summary-subline">{[vehicle.body, vehicle.color, miles(vehicle.mileage)].filter(Boolean).join(' · ')}</p>{vehicle.deal && <p className="deal-title">{vehicle.deal.title}: save {money(vehicle.deal.originalPrice - vehicle.deal.discountedPrice)}</p>}<div className="vehicle-price-block"><strong>{money(price)}</strong>{vehicle.deal && <small>Original price {money(vehicle.deal.originalPrice)}</small>}</div>{vehicle.downPayment != null && <div className="vehicle-down-payment"><small>Down payment from</small><strong>{money(vehicle.downPayment)}</strong><span>Subject to applicable financing terms.</span></div>}<div className="vehicle-primary-actions">{vehicle.status !== 'Sold' ? <><a className="button button-green" href={`/appointments?vehicle=${encodeURIComponent(vehicle.id)}`}><CalendarDays size={17} /> Schedule a test drive</a><Link className="button button-outline-green" href={`/financing?vehicle=${encodeURIComponent(vehicle.id)}`}>Explore financing options <ArrowRight size={16} /></Link></> : <><span className="button button-dark">Sold vehicle</span><Link className="button button-outline-green" href="/inventory">See available cars <ArrowRight size={16} /></Link></>}</div><div className="vehicle-secondary-actions">{dealership.phone && <a href={dealership.phoneHref}><Phone size={16} /> Contact dealership</a>}<button type="button" onClick={onShare}><Share2 size={16} /> Share vehicle</button></div><p className="detail-note">Prices do not include tax, title, license, or dealer documentation fees. Please verify availability with our team.</p></section>;
 }
