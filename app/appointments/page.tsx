@@ -1,9 +1,11 @@
 import Header from '@/components/Header';
+import type { Metadata } from 'next';
 import AppointmentForm from '@/components/AppointmentForm';
 import { getPublishedVehicles } from '@/lib/public-vehicles';
 import { getPublicSettings } from '@/lib/settings';
 
 export const dynamic = 'force-dynamic';
+export const metadata: Metadata = { title: 'Book an Appointment | Singh Motors', description: 'Schedule a visit or test drive at Singh Motors in Tickfaw, Louisiana.' };
 
 export default async function AppointmentsPage() {
   const [vehicles, settings] = await Promise.all([getPublishedVehicles().catch(() => []), getPublicSettings()]);
