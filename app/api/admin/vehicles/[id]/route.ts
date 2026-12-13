@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { requireStaffContext } from '@/lib/api-auth';
-import { mapDbVehicle } from '@/lib/vehicle-mapper';
+import { mapDbVehicle, normalizeVehicleFeatures } from '@/lib/vehicle-mapper';
 import { isAllowedImageUrl, isTrustedMutationOrigin } from '@/lib/security';
 import { apiFailure } from '@/lib/api-errors';
 
@@ -23,6 +23,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   if (update.mileage !== undefined && (typeof update.mileage !== 'number' || update.mileage < 0)) return NextResponse.json({ error: 'Mileage must be zero or greater.' }, { status: 400 });
   if (update.year !== undefined && (typeof update.year !== 'number' || update.year < 1886 || update.year > 2100)) return NextResponse.json({ error: 'Year is invalid.' }, { status: 400 });
   if (update.features !== undefined && !Array.isArray(update.features)) return NextResponse.json({ error: 'Features must be a list.' }, { status: 400 });
+  if (update.features !== undefined) update.features = normalizeVehicleFeatures(update.features);
   if (update.cover_image_url !== undefined && (typeof update.cover_image_url !== 'string' || !isAllowedImageUrl(update.cover_image_url))) return NextResponse.json({ error: 'Cover image URLs must use an approved HTTPS image host.' }, { status: 400 });
   const { data, error } = await context.supabase.from('vehicles').update(update).eq('id', id).select('*, vehicle_photos(*)').single();
   if (error) return apiFailure('Admin vehicle update failed', error, 400);

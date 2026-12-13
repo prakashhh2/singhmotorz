@@ -23,6 +23,12 @@ test('vehicle detail includes the full public experience without fabricated spec
   assert.match(detail, /vehicle-lightbox/);
   assert.match(detail, /ArrowLeft|ArrowRight/);
   assert.match(detail, /onTouchStart/);
+  assert.match(detail, /Know your vehicle/);
+  assert.match(detail, /vehicle-spec-panel/);
+  assert.match(detail, /primarySpecs/);
+  assert.match(detail, /additionalSpecs/);
+  assert.doesNotMatch(detail, /verified details/i);
+  assert.doesNotMatch(detail, /vehicle-spec-grid|vehicle-spec-card/);
   assert.match(detail, /vehicle\.engine/);
   assert.match(detail, /vehicle\.transmission/);
   assert.match(detail, /vehicle\.drivetrain/);

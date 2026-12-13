@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { revalidatePath, revalidateTag } from 'next/cache';
 import { requireStaffContext } from '@/lib/api-auth';
-import { mapDbVehicle } from '@/lib/vehicle-mapper';
+import { mapDbVehicle, normalizeVehicleFeatures } from '@/lib/vehicle-mapper';
 import { isAllowedImageUrl, isTrustedMutationOrigin } from '@/lib/security';
 import { apiFailure } from '@/lib/api-errors';
 
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
   const payload = {
     slug, year, make, model, trim: text(form.get('trim')), price: number(form.get('price')), mileage: number(form.get('mileage')), body_style: text(form.get('body_style')),
     status, stock_number: stock, vin, color: text(form.get('color')), engine: text(form.get('engine')), transmission: text(form.get('transmission')),
-    drivetrain: text(form.get('drivetrain')), fuel_type: text(form.get('fuel_type')), description: text(form.get('description')), features: text(form.get('features')).split(',').map((item) => item.trim()).filter(Boolean),
+    drivetrain: text(form.get('drivetrain')), fuel_type: text(form.get('fuel_type')), description: text(form.get('description')), features: normalizeVehicleFeatures(text(form.get('features')).split(',')),
     down_payment: form.get('down_payment') ? number(form.get('down_payment')) : null, featured: form.get('featured') === 'true' || form.get('featured') === 'on', cover_image_url: imageUrl || null, created_by: context.user.id, sold_at: status === 'Sold' ? new Date().toISOString() : null,
   };
   const { data: inserted, error } = await context.supabase.from('vehicles').insert(payload).select().single();
