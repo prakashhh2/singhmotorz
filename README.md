@@ -125,6 +125,12 @@ After processing, the protected `/api/admin/uploads/sign` route creates a short-
 
 The Admin → Vehicles editor supports drag-and-drop, file browsing, previews, upload status, retry, removal, reorder, and cover-photo selection. No new environment variables are required. If a session was created before the database migration was applied, apply the migration and retry the upload from the vehicle editor.
 
+Vehicle detail pages
+Public vehicle detail pages use the explicit `published_vehicles` and `published_vehicle_photos` projections. VIN and storage paths are not included in public vehicle data. The detail view displays all populated public specifications already supported by the schema, preserves description line breaks, lists stored features, provides a responsive gallery/lightbox with keyboard and touch navigation, and recommends up to four related published vehicles from the existing inventory. No vehicle-detail migration is required beyond the public-surface migration `202612120011_admin_public_surface_hardening.sql`.
+
+Dealership profile and local SEO
+The public site uses the `public_dealership_settings` projection for the business name, contact details, address, Central Time hours, Google links, owner-editable services/financing copy, social URLs, and SEO fields. Migration `202612130012_dealership_settings_expansion.sql` adds these fields without replacing non-empty settings. Admin → Settings is organized into general information, contact, hours, social, Google Business Profile, services/financing, SEO, and private appointment-notification sections. Unverified social URLs remain empty and are hidden publicly. The production canonical URL is `https://www.singhmotor.com`; update `NEXT_PUBLIC_SITE_URL`, `BETTER_AUTH_URL`, and trusted origins per environment.
+
 Database Seeding
 The repository contains one repeatable development fixture source at `supabase/seed.sql`. It creates exactly 10 vehicles with `DEMO-001` through `DEMO-010` stock numbers, three clearly labeled demo inquiries, vehicle photos, featured flags, and down-payment offer data. Demo VIN values use the `DEMO-VIN-*` prefix and are not real vehicle identifiers.
 
