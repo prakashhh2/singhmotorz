@@ -1,7 +1,10 @@
 import Header from '@/components/Header';
+import type { Metadata } from 'next';
 import InventoryBrowser from '@/components/InventoryBrowser';
 import { Vehicle } from '@/lib/data';
 import { getPublishedVehicles } from '@/lib/public-vehicles';
+
+export const metadata: Metadata = { title: 'Used Car Inventory | Singh Motors Tickfaw', description: 'Browse current used cars, SUVs, and trucks available at Singh Motors in Tickfaw, Louisiana.' };
 
 export default async function InventoryPage() {
   let vehicles: Vehicle[] = [];
