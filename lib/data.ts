@@ -39,6 +39,7 @@ export type Vehicle = {
   mpgCity?: number;
   mpgHighway?: number;
   createdAt?: string;
+  updatedAt?: string;
   deal?: VehicleDeal;
   photoRecords?: Array<{ id: string; publicUrl: string; sortOrder: number }>;
 };

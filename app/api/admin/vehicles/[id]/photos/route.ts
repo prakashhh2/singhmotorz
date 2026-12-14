@@ -65,7 +65,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const cover = inserted.find((photo) => photo.is_cover);
     if (cover) await context.supabase.from('vehicles').update({ cover_image_url: cover.public_url }).eq('id', id);
     revalidateTag('published-vehicles', 'max');
-    revalidatePath('/', 'page'); revalidatePath('/inventory', 'page'); revalidatePath('/inventory/[slug]', 'page');
+    revalidatePath('/', 'page'); revalidatePath('/inventory', 'page'); revalidatePath('/inventory/[slug]', 'page'); revalidatePath('/sitemap.xml');
     return NextResponse.json(inserted, { status: 201 });
   } catch (error) {
     return apiFailure('Vehicle photo attachment failed', error, 400);
@@ -91,7 +91,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     const cover = photos.find((photo) => photo.id === ids[0]);
     await context.supabase.from('vehicles').update({ cover_image_url: cover?.public_url || null }).eq('id', id);
     revalidateTag('published-vehicles', 'max');
-    revalidatePath('/', 'page'); revalidatePath('/inventory', 'page'); revalidatePath('/inventory/[slug]', 'page');
+    revalidatePath('/', 'page'); revalidatePath('/inventory', 'page'); revalidatePath('/inventory/[slug]', 'page'); revalidatePath('/sitemap.xml');
     return NextResponse.json({ ok: true });
   } catch (error) {
     return apiFailure('Vehicle photo reorder failed', error, 400);
@@ -119,7 +119,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       await context.supabase.from('vehicles').update({ cover_image_url: null }).eq('id', id);
     }
     revalidateTag('published-vehicles', 'max');
-    revalidatePath('/', 'page'); revalidatePath('/inventory', 'page'); revalidatePath('/inventory/[slug]', 'page');
+    revalidatePath('/', 'page'); revalidatePath('/inventory', 'page'); revalidatePath('/inventory/[slug]', 'page'); revalidatePath('/sitemap.xml');
     return NextResponse.json({ ok: true });
   } catch (error) {
     return apiFailure('Vehicle photo deletion failed', error, 400);

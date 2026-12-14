@@ -41,6 +41,6 @@ export async function POST(request: Request) {
   if (error || !inserted) return apiFailure('Admin vehicle creation failed', error || new Error('Vehicle insert returned no row'), 400);
   const { data: complete } = await context.supabase.from('vehicles').select('*, vehicle_photos(*)').eq('id', inserted.id).single();
   revalidateTag('published-vehicles', 'max');
-  revalidatePath('/', 'page'); revalidatePath('/inventory', 'page'); revalidatePath('/inventory/[slug]', 'page');
+  revalidatePath('/', 'page'); revalidatePath('/inventory', 'page'); revalidatePath('/inventory/[slug]', 'page'); revalidatePath('/sitemap.xml');
   return NextResponse.json(complete ? mapDbVehicle(complete, true) : mapDbVehicle(inserted, true), { status: 201 });
 }

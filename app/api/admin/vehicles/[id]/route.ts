@@ -28,7 +28,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const { data, error } = await context.supabase.from('vehicles').update(update).eq('id', id).select('*, vehicle_photos(*)').single();
   if (error) return apiFailure('Admin vehicle update failed', error, 400);
   revalidateTag('published-vehicles', 'max');
-  revalidatePath('/', 'page'); revalidatePath('/inventory', 'page'); revalidatePath('/inventory/[slug]', 'page');
+  revalidatePath('/', 'page'); revalidatePath('/inventory', 'page'); revalidatePath('/inventory/[slug]', 'page'); revalidatePath('/sitemap.xml');
   return NextResponse.json(mapDbVehicle(data, true));
 }
 
@@ -42,6 +42,6 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
   const { error } = await context.supabase.from('vehicles').delete().eq('id', id);
   if (error) return apiFailure('Admin vehicle deletion failed', error, 400);
   revalidateTag('published-vehicles', 'max');
-  revalidatePath('/', 'page'); revalidatePath('/inventory', 'page'); revalidatePath('/inventory/[slug]', 'page');
+  revalidatePath('/', 'page'); revalidatePath('/inventory', 'page'); revalidatePath('/inventory/[slug]', 'page'); revalidatePath('/sitemap.xml');
   return NextResponse.json({ ok: true });
 }

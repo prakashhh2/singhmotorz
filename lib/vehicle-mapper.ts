@@ -25,7 +25,7 @@ export function mapDbVehicle(row: DbVehicle, includePrivate = false): Vehicle {
     description: String(row.description || ''), features: normalizeVehicleFeatures(row.features),
     engine: String(row.engine || ''), transmission: String(row.transmission || ''), drivetrain: String(row.drivetrain || ''), fuelType: String(row.fuel_type || ''),
     mpgCity: row.mpg_city == null ? undefined : Number(row.mpg_city), mpgHighway: row.mpg_highway == null ? undefined : Number(row.mpg_highway),
-    createdAt: row.created_at == null ? undefined : String(row.created_at),
+    createdAt: row.created_at == null ? undefined : String(row.created_at), updatedAt: row.updated_at == null ? undefined : String(row.updated_at),
     ...(row.deal ? { deal: mapDbDeal(row.deal as Record<string, unknown>) } : {}),
     ...(includePrivate ? { photoRecords: photos.map((photo) => ({ id: String(photo.id), publicUrl: String(photo.public_url || ''), sortOrder: Number(photo.sort_order || 0) })) } : {}),
   };
