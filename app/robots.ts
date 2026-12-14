@@ -1,6 +1,6 @@
 import { MetadataRoute } from 'next';
+import { siteUrl } from '@/lib/seo';
 
 export default function robots(): MetadataRoute.Robots {
-  const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://www.singhmotor.com';
-  return { rules: [{ userAgent: '*', allow: '/', disallow: ['/admin', '/api/'] }], sitemap: `${base}/sitemap.xml` };
+  return { rules: [{ userAgent: '*', allow: ['/','/inventory','/inventory/'], disallow: ['/admin','/api/'] }], sitemap: `${siteUrl}/sitemap.xml` };
 }
