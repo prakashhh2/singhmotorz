@@ -4,7 +4,7 @@ import { ArrowRight, CheckCircle2, MapPin, Phone, ShieldCheck } from 'lucide-rea
 import Header from '@/components/Header';
 import { getPublicSettings } from '@/lib/settings';
 
-export const metadata: Metadata = { title: 'About Singh Motors | Tickfaw Used Car Dealership', description: 'Learn about Singh Motors, a locally owned used car dealership serving Tickfaw, Hammond, Tangipahoa Parish, and surrounding Louisiana communities.' };
+export const metadata: Metadata = { title: 'About Singh Motors | Tickfaw Used Car Dealership', description: 'Learn about Singh Motors, a locally owned used car dealership serving Tickfaw, Hammond, Tangipahoa Parish, and surrounding Louisiana communities.', alternates: { canonical: '/about' } };
 
 export default async function AboutPage() {
   const settings = await getPublicSettings(); const phoneHref = settings.phone ? `tel:${settings.phone.replace(/[^\d+]/g, '')}` : '';

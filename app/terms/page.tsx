@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Header from '@/components/Header';
 import { getPublicSettings } from '@/lib/settings';
 
-export const metadata: Metadata = { title: 'Terms and Conditions | Singh Motors', description: 'Review the website and communication terms for Singh Motors.' };
+export const metadata: Metadata = { title: 'Terms and Conditions | Singh Motors', description: 'Review the website and communication terms for Singh Motors.', alternates: { canonical: '/terms' } };
 
 export default async function TermsPage() {
   const settings = await getPublicSettings();

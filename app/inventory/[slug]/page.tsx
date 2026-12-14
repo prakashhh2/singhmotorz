@@ -3,17 +3,29 @@ import type { Metadata } from 'next';
 import Header from '@/components/Header';
 import VehicleDetail from '@/components/VehicleDetail';
 import { getPublishedVehicles } from '@/lib/public-vehicles';
+import { getPublicSettings } from '@/lib/settings';
+import { absoluteUrl, breadcrumbStructuredData, safeJsonLd, vehicleLabel, vehicleSeoDescription, vehicleStructuredData } from '@/lib/seo';
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const vehicle = (await getPublishedVehicles().catch(() => [])).find((item) => item.slug === slug);
-  if (!vehicle) return { title: 'Vehicle Details | Singh Motors' };
-  const title = `${vehicle.year} ${vehicle.make} ${vehicle.model}${vehicle.trim ? ` ${vehicle.trim}` : ''} | Singh Motors`;
-  return { title, description: vehicle.description || `${title} available at Singh Motors in Tickfaw, Louisiana. View photos, pricing, mileage, and vehicle details.` };
+  const [inventory, settings] = await Promise.all([getPublishedVehicles().catch(() => []), getPublicSettings()]);
+  const vehicle = inventory.find((item) => item.slug === slug);
+  if (!vehicle) return { title: 'Vehicle Details | Singh Motors', robots: { index: false, follow: false } };
+  const title = `${vehicleLabel(vehicle)} | ${settings.name}`;
+  const description = vehicleSeoDescription(vehicle, settings);
+  const canonical = absoluteUrl(`/inventory/${encodeURIComponent(vehicle.slug)}`);
+  return {
+    title,
+    description,
+    alternates: { canonical },
+    openGraph: { title, description, url: canonical, type: 'website', siteName: settings.name, images: [{ url: vehicle.image || absoluteUrl('/Glossy Singh Motors Badge Logo.png'), alt: vehicleLabel(vehicle) }] },
+    twitter: { card: 'summary_large_image', title, description, images: [vehicle.image || absoluteUrl('/Glossy Singh Motors Badge Logo.png')] },
+  };
 }
 
 export default async function VehiclePage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
+  const settings = await getPublicSettings();
   let inventory;
   try {
     inventory = await getPublishedVehicles();
@@ -29,5 +41,12 @@ export default async function VehiclePage({ params }: { params: Promise<{ slug: 
     .sort((a, b) => b.score - a.score)
     .slice(0, 4)
     .map(({ item }) => item);
-  return <><Header /><VehicleDetail initialVehicle={vehicle} relatedVehicles={relatedVehicles} /></>;
+  const canonical = absoluteUrl(`/inventory/${encodeURIComponent(vehicle.slug)}`);
+  const vehicleSchema = vehicleStructuredData(vehicle, settings, canonical);
+  const breadcrumbSchema = breadcrumbStructuredData([
+    { name: settings.name, url: absoluteUrl('/') },
+    { name: 'Inventory', url: absoluteUrl('/inventory') },
+    { name: vehicleLabel(vehicle), url: canonical },
+  ]);
+  return <><Header /><VehicleDetail initialVehicle={vehicle} relatedVehicles={relatedVehicles} /><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(vehicleSchema) }} /><script type="application/ld+json" dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbSchema) }} /></>;
 }

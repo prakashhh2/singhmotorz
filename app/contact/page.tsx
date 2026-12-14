@@ -6,7 +6,7 @@ import { getPublicSettings } from '@/lib/settings';
 import { formatHourRange } from '@/lib/business-hours';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'Contact Singh Motors | Tickfaw, Louisiana', description: 'Contact Singh Motors in Tickfaw, Louisiana about current used cars, SUVs, trucks, financing, and appointments.' };
+export const metadata: Metadata = { title: 'Contact Singh Motors | Tickfaw, Louisiana', description: 'Contact Singh Motors in Tickfaw, Louisiana about current used cars, SUVs, trucks, financing, and appointments.', alternates: { canonical: '/contact' } };
 
 export default async function ContactPage() {
   const settings = await getPublicSettings(); const phoneHref = settings.phone ? `tel:${settings.phone.replace(/[^\d+]/g, '')}` : ''; const mapQuery = encodeURIComponent(settings.address || '51299 Highway 51 S, Tickfaw, LA 70466');

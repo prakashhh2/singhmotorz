@@ -5,7 +5,7 @@ import InventoryBrowser from '@/components/InventoryBrowser';
 import { Vehicle } from '@/lib/data';
 import { getPublishedVehicles } from '@/lib/public-vehicles';
 
-export const metadata: Metadata = { title: 'Used Car Inventory | Singh Motors Tickfaw', description: 'Browse current used cars, SUVs, and trucks available at Singh Motors in Tickfaw, Louisiana.' };
+export const metadata: Metadata = { title: 'Used Car Inventory | Singh Motors Tickfaw', description: 'Browse current used cars, SUVs, and trucks available at Singh Motors in Tickfaw, Louisiana.', alternates: { canonical: '/inventory' } };
 
 export default async function InventoryPage() {
   let vehicles: Vehicle[] = [];

@@ -8,7 +8,7 @@ import { isUuid } from '@/lib/financing';
 import { getPublicSettings } from '@/lib/settings';
 
 export const dynamic = 'force-dynamic';
-export const metadata: Metadata = { title: 'Financing Options | Singh Motors Tickfaw', description: 'Explore financing options and send a pre-qualification request to Singh Motors in Tickfaw, Louisiana. No credit inquiry is performed by this form.' };
+export const metadata: Metadata = { title: 'Financing Options | Singh Motors Tickfaw', description: 'Explore financing options and send a pre-qualification request to Singh Motors in Tickfaw, Louisiana. No credit inquiry is performed by this form.', alternates: { canonical: '/financing' } };
 
 export default async function FinancingPage({ searchParams }: { searchParams: Promise<{ vehicle?: string | string[] }> }) {
   const params = await searchParams;

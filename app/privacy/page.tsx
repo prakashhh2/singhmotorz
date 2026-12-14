@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import Header from '@/components/Header';
 import { getPublicSettings } from '@/lib/settings';
 
-export const metadata: Metadata = { title: 'Privacy Policy | Singh Motors', description: 'Read how Singh Motors uses information submitted through its website forms and appointment tools.' };
+export const metadata: Metadata = { title: 'Privacy Policy | Singh Motors', description: 'Read how Singh Motors uses information submitted through its website forms and appointment tools.', alternates: { canonical: '/privacy' } };
 
 export default async function PrivacyPage() {
   const settings = await getPublicSettings();
